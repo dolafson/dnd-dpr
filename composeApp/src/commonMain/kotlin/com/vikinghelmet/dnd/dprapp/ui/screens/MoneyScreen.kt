@@ -1,5 +1,7 @@
 package com.vikinghelmet.dnd.dprapp.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -8,15 +10,23 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.vikinghelmet.dnd.dpr.util.NumericRange
 import com.vikinghelmet.dnd.dprapp.data.CoinType
 import com.vikinghelmet.dnd.dprapp.ui.widgets.NumericMenu
+import dpr.composeapp.generated.resources.Res
+import dpr.composeapp.generated.resources.money_background
+import org.jetbrains.compose.resources.painterResource
 import kotlin.uuid.ExperimentalUuidApi
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalUuidApi::class)
@@ -31,8 +41,8 @@ fun MoneyScreen(navHostController: NavHostController)
     val outerPCModifier = Modifier.padding(bottom=10.dp)
 
     val outerBoxModifier = Modifier.padding(top=10.dp, bottom=10.dp)
-    val innerBoxModifier = Modifier.border(2.dp, MaterialTheme.colorScheme.primary)
-    val inputModifier    = Modifier.width(50.dp).height(40.dp).padding(start=10.dp, top = 10.dp)
+    val innerBoxModifier = Modifier.background(Color.White).border(2.dp, MaterialTheme.colorScheme.primary)
+    val inputModifier    = Modifier.width(60.dp).height(40.dp).padding(start=10.dp, top = 10.dp)
 
     //val readOnlyModifier = Modifier.width(50.dp).height(30.dp).padding(top = 5.dp, bottom = 5.dp)
 
@@ -49,6 +59,20 @@ fun MoneyScreen(navHostController: NavHostController)
     LaunchedEffect(Unit) {
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
+    Image(
+        painter = painterResource(Res.drawable.money_background),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.matchParentSize()
+    )
+    // translucent scrim so the inputs and text stay readable over the image
+    Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f)))
+
+    // bold text for the whole screen
+    val boldTextStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)
+
+    CompositionLocalProvider(LocalTextStyle provides boldTextStyle) {
     Column(modifier = Modifier.padding(20.dp).safeContentPadding().fillMaxSize()
                 .combinedClickable(onClick = {}, onDoubleClick =  { navHostController.popBackStack() })
     )
@@ -62,13 +86,19 @@ fun MoneyScreen(navHostController: NavHostController)
 
             Column(modifier = Modifier.padding(start = 20.dp)) {
                 Box(modifier = outerPCModifier) {
-                    NumericMenu(playerCount, {})
+                    // white background, so keep the text black regardless of theme
+                    Box(modifier = Modifier.background(Color.White)) {
+                        CompositionLocalProvider(LocalContentColor provides Color.Black) {
+                            NumericMenu(playerCount, {})
+                        }
+                    }
                 }
 
                 CoinType.entries.forEach { coinType ->
                     Box(modifier = outerBoxModifier) {
                         Box(modifier = innerBoxModifier) {
-                            BasicTextField(state = coinInputMap.get(coinType)!!, readOnly = false, modifier = inputModifier)
+                            BasicTextField(state = coinInputMap.get(coinType)!!, readOnly = false, modifier = inputModifier,
+                                textStyle = boldTextStyle.copy(color = Color.Black)) // BasicTextField ignores LocalTextStyle
                         }
                     }
                 }
@@ -120,4 +150,6 @@ fun MoneyScreen(navHostController: NavHostController)
             Button( onClick = { navHostController.popBackStack() }) { Text("OK") }
         }
     }
+    }
+}
 }
