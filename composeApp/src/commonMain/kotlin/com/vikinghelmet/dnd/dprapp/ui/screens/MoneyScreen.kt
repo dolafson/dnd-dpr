@@ -8,16 +8,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -42,7 +39,7 @@ fun MoneyScreen(navHostController: NavHostController)
 
     val outerBoxModifier = Modifier.padding(top=10.dp, bottom=10.dp)
     val innerBoxModifier = Modifier.background(Color.White).border(2.dp, MaterialTheme.colorScheme.primary)
-    val inputModifier    = Modifier.width(60.dp).height(40.dp).padding(start=10.dp, top = 10.dp)
+    val inputModifier    = Modifier.width(75.dp).height(40.dp).padding(start=10.dp, top = 10.dp)
 
     //val readOnlyModifier = Modifier.width(50.dp).height(30.dp).padding(top = 5.dp, bottom = 5.dp)
 
@@ -59,7 +56,16 @@ fun MoneyScreen(navHostController: NavHostController)
     LaunchedEffect(Unit) {
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // iOS doesn't dismiss the keyboard when tapping outside a text field, so do it explicitly
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    // tap on the background: dismiss keyboard; double tap: go back
+    Box(modifier = Modifier.fillMaxSize()
+                .combinedClickable(
+                    onClick = { focusManager.clearFocus(); keyboardController?.hide() },
+                    onDoubleClick = { navHostController.popBackStack() })
+    ) {
     Image(
         painter = painterResource(Res.drawable.money_background),
         contentDescription = null,
@@ -73,9 +79,7 @@ fun MoneyScreen(navHostController: NavHostController)
     val boldTextStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)
 
     CompositionLocalProvider(LocalTextStyle provides boldTextStyle) {
-    Column(modifier = Modifier.padding(20.dp).safeContentPadding().fillMaxSize()
-                .combinedClickable(onClick = {}, onDoubleClick =  { navHostController.popBackStack() })
-    )
+    Column(modifier = Modifier.padding(20.dp).safeContentPadding().fillMaxSize())
     {
         Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp))
         {
