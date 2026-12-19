@@ -55,13 +55,32 @@ data class SpellAttack(
     override fun getDamageList(): List<com.vikinghelmet.dnd.dpr.action.Damage>
     {
         if (damagePayload == null) return emptyList()
-        var damageType = damagePayload.damageType ?: DamageType.undefined.name
-        if (damageType.contains(" ")) damageType = "fire" // choose acid, cold, fire, ...
+        val damageType = parseDamageType(damagePayload.damageType)
 
         return listOf(com.vikinghelmet.dnd.dpr.action.Damage(
             damagePayload.getDamageDice(),
-            0, 0,
-            DamageType.valueOf(damageType.lowercase())))
+            0, 0, damageType))
+    }
+
+    /**
+     * Spell data may list several choices, e.g. "Radiant or Necrotic" or
+     * "Choose Acid, Cold, Fire, Lightning, Poison, or Thunder." -- use the first damage type named.
+     */
+    private fun parseDamageType(label: String?): DamageType {
+        if (label == null) {
+            logger.error { "Missing damage type for spell ${ toString() }" }
+            throw IllegalArgumentException("Missing damage type for spell ${ toString() }")
+            //return DamageType.undefined
+        }
+
+        if (label.isBlank()) return DamageType.fire // only occurs with Conjure Elemental
+
+        val first = label.split(Regex("[^A-Za-z]+"))
+            .filter { it.isNotEmpty() }
+            .firstOrNull { !it.equals("choose", ignoreCase = true) }
+            ?: return DamageType.undefined
+
+        return DamageType.valueOf(first.lowercase())
     }
 
     override fun getAttackBonus(): Int {

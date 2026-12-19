@@ -138,7 +138,9 @@ open class Spell(
                 // 2014 spells: damage is stored differently
                 if (is2014() && damagePayload == null) {
                     logger.debug { "spell name=$name properties.Damage = ${properties.Damage}" }
-                    damagePayload = Damage(DiceBlock(properties.Damage ?: "0d4"))
+                    if (properties.DamageType != null) {
+                        damagePayload = Damage(DiceBlock(properties.Damage ?: "0d4"), properties.DamageType)
+                    }
                 }
 
                 attackList.add(SpellAttack(d.payload, damagePayload, attackBonus))

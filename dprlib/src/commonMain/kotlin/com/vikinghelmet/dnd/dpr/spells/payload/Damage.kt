@@ -11,7 +11,7 @@ import kotlinx.serialization.Transient
 @SerialName("Damage")
 data class Damage(
     private val ability: String?= null,
-    val damageType: String?= null,
+    var damageType: String?= null,
     private val _bonus: Int? = null,
     private val diceCount: Int? = null, // TODO: if absent, usually a cantrip that increases based on char level ...
     private val diceSize: String? = null
@@ -20,9 +20,10 @@ data class Damage(
     @Transient private val logger = LoggerFactory.get(Spell::class.simpleName ?: "")
     private var damageDice: DiceBlock? = null
 
-    constructor(damageDice: DiceBlock) : this()
+    constructor(damageDice: DiceBlock, damageType: String?) : this()
     {
         this.damageDice = damageDice
+        this.damageType = damageType
     }
 
     fun getDamageDice(): DiceBlock {
