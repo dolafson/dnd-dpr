@@ -128,6 +128,8 @@ data class Monster(
         return Constants.statToBonusMap[getAbilityScore(abilityType)] ?: 0
     }
 
+    override fun getAbilityScoreMap() = AbilityType.getAllNotALL().associateWith { getAbilityScore(it) }
+
     override fun getWeaponList(): List<Weapon>
     {
         if (actions == null) return emptyList()

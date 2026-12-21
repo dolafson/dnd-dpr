@@ -125,7 +125,7 @@ data class CombatantWithStatus(
         return "CombatantWithStatus(combatant=$combatant, onTeamA=$onTeamA, turn=$turn, location=$location, currentHP=$currentHP, deathSavingThrows=$deathSavingThrows, spellCastList=$spellCastList, target=$target)"
     }
 
-    fun summary(): String {
+    fun combatSummary(): String {
         val buffer = StringBuilder("(").append(shortName()).append(", loc=$location")
         buffer.append(", ").append(healthStatus)
         when (healthStatus) {
@@ -140,6 +140,19 @@ data class CombatantWithStatus(
             else -> {}
         }
         return buffer.append(")").toString()
+    }
+
+    fun summary(): String {
+        val buffer = StringBuilder(shortName())
+
+        val shortMap = getAbilityScoreMap().map { it.key.toShortName() to it.value }.toMap()
+
+        buffer.append(", hp=${getHP()}")
+        buffer.append(", ac=${getAC()}")
+        buffer.append(", init=${getInitiativeBonus()}")
+        buffer.append(", abilities=${ shortMap }")
+
+        return buffer.toString()
     }
 
     // --------------------------------------------------------------------

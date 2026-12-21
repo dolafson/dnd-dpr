@@ -100,8 +100,8 @@ open class PlayerCharacter(
                 getBonusModifierSum(abilityType, characterData.modifiers.feat)
     }
 
-    fun getRawAbilityScoreMap()      = AbilityType.getAllNotALL().associateWith { getRawAbilityScore(it) }
-    fun getModifiedAbilityScoreMap() = AbilityType.getAllNotALL().associateWith { getAbilityScore(it) }
+    fun getRawAbilityScoreMap()       = AbilityType.getAllNotALL().associateWith { getRawAbilityScore(it) }
+    override fun getAbilityScoreMap() = AbilityType.getAllNotALL().associateWith { getAbilityScore(it) }
 
     fun getProficiencyBonus(): Int {
         return Constants.levelToProficiencyMap[getLevel()] ?: 0

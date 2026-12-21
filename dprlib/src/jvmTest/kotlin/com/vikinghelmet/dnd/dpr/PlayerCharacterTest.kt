@@ -65,12 +65,12 @@ class PlayerCharacterTest {
 
     @Test
     fun getModifiedAbilityScoreMapTest() {
-        assertEquals(abilityMap(listOf(12, 15, 16, 19, 12, 12)), TestUtil.eldir.getModifiedAbilityScoreMap())
-        assertEquals(abilityMap(listOf(10, 14, 10, 18, 16, 14)), TestUtil.kael.getModifiedAbilityScoreMap())
-        assertEquals(abilityMap(listOf(10, 18, 12, 14, 12, 15)), TestUtil.lars.getModifiedAbilityScoreMap())
-        assertEquals(abilityMap(listOf(12, 19, 14, 8, 14, 8)), TestUtil.leif.getModifiedAbilityScoreMap())
-        assertEquals(abilityMap(listOf(18, 13, 17, 13, 8, 13)), TestUtil.oleg.getModifiedAbilityScoreMap())
-        assertEquals(abilityMap(listOf(15, 14, 10, 15, 14, 14)), TestUtil.rhogar.getModifiedAbilityScoreMap())
+        assertEquals(abilityMap(listOf(12, 15, 16, 19, 12, 12)), TestUtil.eldir.getAbilityScoreMap())
+        assertEquals(abilityMap(listOf(10, 14, 10, 18, 16, 14)), TestUtil.kael.getAbilityScoreMap())
+        assertEquals(abilityMap(listOf(10, 18, 12, 14, 12, 15)), TestUtil.lars.getAbilityScoreMap())
+        assertEquals(abilityMap(listOf(12, 19, 14, 8, 14, 8)), TestUtil.leif.getAbilityScoreMap())
+        assertEquals(abilityMap(listOf(18, 13, 17, 13, 8, 13)), TestUtil.oleg.getAbilityScoreMap())
+        assertEquals(abilityMap(listOf(15, 14, 10, 15, 14, 14)), TestUtil.rhogar.getAbilityScoreMap())
     }
 
     @Test

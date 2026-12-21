@@ -42,5 +42,7 @@ interface Combatant : CombatantMenuItem {
 
     fun getActionModifiersAvailable(): List<ActionModifier>
 
+    fun getAbilityScoreMap(): Map<AbilityType,Int>
+
     fun getActionList(): List<ActionAdded>
 }

@@ -31,7 +31,7 @@ class Combat(val battleId: Int) {
     fun getOpponents(combatant: CombatantWithStatus) = if (combatant.onTeamA) teamB else teamA
     fun getMyTeam(combatant: CombatantWithStatus) = if (combatant.onTeamA) teamA else teamB
     fun teamSummary(team: List<CombatantWithStatus>): String {
-        return "${ team.sortedByDescending { it.initiative }.map { it.summary() }.toList() }"
+        return "${ team.sortedByDescending { it.initiative }.map { it.combatSummary() }.toList() }"
     }
     fun isRunning() =
         (teamA.any { it.isPositive() } && !teamB.all { it.isDead() }) ||

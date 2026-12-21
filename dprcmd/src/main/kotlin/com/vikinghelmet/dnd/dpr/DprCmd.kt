@@ -12,6 +12,7 @@ import com.vikinghelmet.dnd.dpr.editable.EditableFields
 import com.vikinghelmet.dnd.dpr.editable.EditablePlayerCharacter
 import com.vikinghelmet.dnd.dpr.scenario.combat.Combat
 import com.vikinghelmet.dnd.dpr.scenario.combat.CombatCollection
+import com.vikinghelmet.dnd.dpr.scenario.combat.CombatantWithStatus
 import com.vikinghelmet.dnd.dpr.scenario.combat.results.CombatActionResultFormatter
 import com.vikinghelmet.dnd.dpr.scenario.onesided.*
 import com.vikinghelmet.dnd.dpr.util.CharacterAPI
@@ -314,6 +315,14 @@ suspend fun main(args : Array<String>) {
             depletionB = arg.substringAfter("--depletionB=").toInt()
             i++
         }
+    }
+
+    if (args.size == i+1) {
+        val attackers = getCombatantGroup(args[i++])
+        for (a in attackers) {
+            System.out.println(CombatantWithStatus(a, a.getName(), true).summary())
+        }
+        System.exit(0)
     }
 
     if (args.size < i+3) {
