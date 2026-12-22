@@ -58,6 +58,16 @@ enum class TurnOptionRanking {
 
     fun isSpell(): Boolean = (this != DoNothing) && !isWeapon()
 
+    /**
+     * Primary sort key when choosing an attack. Cantrips and basic weapon turns (with or without a
+     * single-target bonus action spell) share one group, so they are compared by expected damage,
+     * e.g. Eldritch Blast vs a pair of thrown daggers. All other rankings keep their relative order.
+     */
+    fun attackSortGroup(): Int = when (this) {
+        Cantrip, WeaponSimple -> WeaponWithBonusActionSpell.ordinal
+        else -> ordinal
+    }
+
 
     companion object {
 

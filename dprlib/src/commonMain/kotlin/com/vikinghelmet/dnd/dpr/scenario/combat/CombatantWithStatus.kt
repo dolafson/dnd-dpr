@@ -579,7 +579,7 @@ data class CombatantWithStatus(
         }
 
         if (goal == ActionGoal.Attack) {
-            return results.sortedWith( compareByDescending<RankedTurnOption> { it.ranking.ordinal }
+            return results.sortedWith( compareByDescending<RankedTurnOption> { it.ranking.attackSortGroup() }
                 .thenByDescending { it.scenarioResult.totalDamage } )
         }
 
