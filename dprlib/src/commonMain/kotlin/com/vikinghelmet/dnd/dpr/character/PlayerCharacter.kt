@@ -97,6 +97,7 @@ open class PlayerCharacter(
     override fun getAbilityScore(abilityType: AbilityType): Int {
         return getRawAbilityScore(abilityType) +
                 getBonusModifierSum(abilityType, characterData.modifiers.race) +
+                getBonusModifierSum(abilityType, characterData.modifiers.classMod) +
                 getBonusModifierSum(abilityType, characterData.modifiers.feat)
     }
 
@@ -170,7 +171,13 @@ open class PlayerCharacter(
         return armorClassSum
     }
 
-    override fun getHP(): Int = characterData.baseHitPoints
+    // premade: sample characters available on https://www.dndbeyond.com/characters/premade
+    // before they are "claimed" / "chosen", some data may be suspect
+    fun isPremade() = listOf(145414075, 112317699, 152570683, 112316571).contains(characterData.id) // TODO: find a better way ???
+
+    override fun getHP(): Int {
+        return characterData.baseHitPoints + getAbilityModifier(AbilityType.Constitution) * getLevel()
+    }
 
     override fun getInitiativeBonus(): Int {
         val dexBonus = getAbilityModifier(AbilityType.Dexterity)

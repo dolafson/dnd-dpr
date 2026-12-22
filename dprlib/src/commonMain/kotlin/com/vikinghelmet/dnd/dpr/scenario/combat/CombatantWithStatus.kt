@@ -152,6 +152,10 @@ data class CombatantWithStatus(
         buffer.append(", init=${getInitiativeBonus()}")
         buffer.append(", abilities=${ shortMap }")
 
+        if (combatant is PlayerCharacter) {
+            buffer.append(", feats=${ combatant.getFeatList() }")
+        }
+
         return buffer.toString()
     }
 
