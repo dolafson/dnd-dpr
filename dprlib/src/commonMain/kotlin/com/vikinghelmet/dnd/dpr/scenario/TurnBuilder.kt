@@ -19,6 +19,11 @@ class TurnBuilder(
         val bonusActionSpells = attacker.getPreparedBonusActionSpells(targetProximity)
         val turnOptions = ArrayList<Turn>()
 
+        // bonus action healing spells (e.g. Healing Word) are cast on their own, not paired with a weapon attack against an ally
+        bonusActionSpells.filter { it.isHealing() }.forEach {
+            turnOptions.add(Turn(attacks = listOf(Attack(target = target, action = it, isBonusAction = true))))
+        }
+
         for (action in actionList) {
             if (action is Spell) { // generally spell attacks do not get bonus actions
                 turnOptions.add(Turn(attacks = listOf(Attack(target = target, action = action))))

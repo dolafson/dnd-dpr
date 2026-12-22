@@ -219,7 +219,7 @@ class MonsterTest {
         // legendary action ...
         val wingAttack = getSavingThrowAction("Wing Attack")
         assertNotNull(wingAttack)
-        assertEquals("[ bludgeoning]", wingAttack!!.getSpellAttacks(0)[0].getDamageList().toString()) // source data missing damage dice
+        assertEquals("[2d6+6 bludgeoning]", wingAttack!!.getSpellAttacks(0)[0].getDamageList().toString())
     }
 
     @Test

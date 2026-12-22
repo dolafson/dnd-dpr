@@ -37,7 +37,8 @@ open class Spell(
     fun is2014()                = book.endsWith("(2014)")
     fun is2014And2024()         = book.endsWith("(2014 and 2024)")
     fun isRitual()              = (properties.Ritual?.contains("Yes") == true)
-    fun isBonusAction()         = (properties.CastingTime == "Bonus Action")
+    // 2024: "Bonus Action"; 2014: "1 bonus action"
+    fun isBonusAction()         = properties.CastingTime?.removePrefix("1 ")?.equals("Bonus Action", ignoreCase = true) == true
     fun getRange()              = properties.dataRangeNum ?: 0
     private fun dd()            = properties.dataDescription ?: ""
     fun takeImmediatelyAfterHitting() = dd().startsWith("Bonus Action, which you take immediately after hitting")

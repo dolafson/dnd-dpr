@@ -16,7 +16,10 @@ data class DiceBlock(var d4: Int, var d6: Int, var d8: Int, var d10: Int, var d1
             return
         }
         val diceCount = damageList[0].toInt()
-        when (damageList[1]) {
+        // optional flat bonus, e.g. "1d4+1" (Magic Missile)
+        val dieAndBonus = damageList[1].split("+")
+        if (dieAndBonus.size > 1) bonus = dieAndBonus[1].trim().toInt()
+        when (dieAndBonus[0].trim()) {
             "4" -> d4 = diceCount
             "6" -> d6 = diceCount
             "8" -> d8 = diceCount
