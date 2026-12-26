@@ -62,6 +62,12 @@ data class TargetSelector(
         return targetList.maxByOrNull { it.getHP() }
     }
 
+    /** the only opponent who is not dead, if it is also a candidate */
+    fun getOnlyTarget() : CombatantWithStatus? {
+        val available = combat.getOpponents(combatant).filter { !it.isDead() }
+        return if (available.size == 1 && targetList.contains(available[0])) available[0] else null
+    }
+
     fun getEasiestTarget() : CombatantWithStatus? {
         return targetList.minByOrNull { it.getAC() }
     }
@@ -77,6 +83,7 @@ data class TargetSelector(
         // pursue strategies in enum order
         for (strategy in TargetSelectionStrategy.entries) {
             val target = when (strategy) {
+                onlyTarget                           -> getOnlyTarget()
                 targetAttackingFriendWhoIsAlmostDead -> getTargetAttackingFriendWhoIsAlmostDead()
                 targetWithHighDamageToAttacker       -> getTargetWithHighDamageToAttacker()
                 targetWithHighDamageToTeam           -> getTargetWithHighDamageToTeam()

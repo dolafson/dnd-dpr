@@ -3,7 +3,6 @@ package com.vikinghelmet.dnd.dpr.scenario.combat.results
 import com.vikinghelmet.dnd.dpr.scenario.combat.Combat
 import com.vikinghelmet.dnd.dpr.scenario.combat.CombatantWithStatus
 import com.vikinghelmet.dnd.dpr.scenario.combat.results.CombatActionResultField.entries
-import com.vikinghelmet.dnd.dpr.scenario.combat.save.HealthStatus
 import com.vikinghelmet.dnd.dpr.util.Globals
 
 object CombatActionResultFormatter {
@@ -67,15 +66,10 @@ object CombatActionResultFormatter {
         // TODO: store location in CombatActionResult ... also, add results just for movement ...
         //val buffer = StringBuilder("(").append(target.shortName()).append(", loc=$location")
 
-        val buffer = StringBuilder("(").append(target.shortName()).append(", ")
-
-        if (actionResult.targetHealth == HealthStatus.positive) {
-            buffer.append("hp=${actionResult.targetHP}/${target.getHP()}")
-        }
-        else {
-            buffer.append(actionResult.targetHealth)
-        }
-        return buffer.append(")").toString()
+        return StringBuilder("(")
+            .append(target.shortName()).append(", ")
+            .append(actionResult.getHealth()).append(")")
+            .toString()
     }
 
     // TODO: usage of "priorState" is confusing ... it simply tracks the name and PER-TURN HP/health of each combatant

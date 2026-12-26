@@ -4,6 +4,7 @@ import com.vikinghelmet.dnd.dpr.action.Attack
 import com.vikinghelmet.dnd.dpr.action.enums.DamageType
 import com.vikinghelmet.dnd.dpr.character.PlayerCharacter
 import com.vikinghelmet.dnd.dpr.scenario.combat.CombatantWithStatus
+import com.vikinghelmet.dnd.dpr.scenario.combat.TargetSelectionStrategy
 import com.vikinghelmet.dnd.dpr.scenario.combat.location.Location
 import com.vikinghelmet.dnd.dpr.scenario.combat.results.CombatActionResultField.*
 import com.vikinghelmet.dnd.dpr.scenario.combat.save.HealthStatus
@@ -31,6 +32,21 @@ data class CombatActionResult(
 
     val attackerNewLocation: Location = attacker.location.copy(),
 ) {
+    /** the attacker's conditions at the start of their turn (set by Combat.fullTurn); empty if none */
+    var attackerStartCondition: String = ""
+
+    /** the target's location when this result was recorded */
+    val targetLocation: Location = target.location.copy()
+
+    /** the attacker's location at the start of their turn (set by Combat.fullTurn); null if not recorded */
+    var attackerStartLocation: Location? = null
+
+    /** for attacks: the strategy the attacker used to pick the target (set by AttackAction); null otherwise */
+    var targetStrategy: TargetSelectionStrategy? = null
+
+    /** for attacks: why the candidate targets were narrowed before the strategy was applied (empty = all opponents) */
+    var targetNarrowing: List<String> = emptyList()
+
     @Transient
     private val logger = LoggerFactory.get(CombatActionResult::class.simpleName ?: "")
 
@@ -86,6 +102,15 @@ data class CombatActionResult(
                 println("WARNING: unhandled field: $field")
                 Exception("warning").printStackTrace()
             } */
+        }
+    }
+
+    fun getHealth(): String {
+        return if (targetHealth == HealthStatus.positive) {
+            "hp=${targetHP}/${target.getHP()}"
+        }
+        else {
+            targetHealth.name
         }
     }
 

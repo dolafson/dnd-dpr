@@ -121,6 +121,24 @@ class Combat(val battleId: Int) {
 
     fun fullTurn(combatant: CombatantWithStatus)
     {
+        // remember the attacker's conditions as they start the turn (before start-of-turn saves), for display
+        val startCondition = combatant.getConditionString()
+        val startLocation = combatant.location.copy()
+        val firstIndex = actionResultList.size
+
+        takeFullTurn(combatant)
+
+        for (i in firstIndex until actionResultList.size) {
+            val result = actionResultList[i]
+            if (result.attacker == combatant) {
+                result.attackerStartCondition = startCondition
+                result.attackerStartLocation = startLocation
+            }
+        }
+    }
+
+    private fun takeFullTurn(combatant: CombatantWithStatus)
+    {
         if (combatant.isDead()) {
             logDebug { "combatant=$combatant, is dead" }
             return

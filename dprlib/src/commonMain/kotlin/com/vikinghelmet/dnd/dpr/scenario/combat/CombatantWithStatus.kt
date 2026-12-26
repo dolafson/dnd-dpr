@@ -125,6 +125,15 @@ data class CombatantWithStatus(
         return "CombatantWithStatus(combatant=$combatant, onTeamA=$onTeamA, turn=$turn, location=$location, currentHP=$currentHP, deathSavingThrows=$deathSavingThrows, spellCastList=$spellCastList, target=$target)"
     }
 
+    fun getHealth(): String {
+        return if (healthStatus == HealthStatus.positive) {
+            "hp=${currentHP}/${getHP()}"
+        }
+        else {
+            healthStatus.name
+        }
+    }
+
     fun combatSummary(): String {
         val buffer = StringBuilder("(").append(shortName()).append(", loc=$location")
         buffer.append(", ").append(healthStatus)

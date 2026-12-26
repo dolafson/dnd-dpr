@@ -179,10 +179,11 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
             }
 
             channel.close()
-            outputText += loop.getTeamADeathPercentages()
+            outputText = loop.getTeamADeathPercentages()
             outputText += "\n\nDuration = ${elapsed.inWholeSeconds} secs"
             loading = false
             viewModel.setCombatList(combatList)
+            navHostController.navigate(ViewType.combat.name) // show the results right away
         }
     }
 
@@ -372,7 +373,10 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
         if (viewModel.isReadyForExport() && (isShareCsvSupported() || csvUploadUrl != null))
         {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button( onClick = { exportCSV(csvUploadUrl) } ) {
+                Button( onClick = {
+                    // exportCSV(csvUploadUrl)
+                    navHostController.navigate(ViewType.combat.name)
+                } ) {
                     Text("Export")
                 }
             }

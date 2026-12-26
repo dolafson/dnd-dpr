@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.vikinghelmet.dnd.dpr.util.DprFiles
 import com.vikinghelmet.dnd.dpr.util.Globals
@@ -69,11 +70,15 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
     Scaffold(){
         innerPadding ->
             val uiState by viewModel.uiState.collectAsState()
+            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+
+            // CombatScreen needs a bounded height (full-screen gestures, inset popup), so it is not wrapped in a vertical scroll
+            val scrollModifier = if (currentRoute == ViewType.combat.name) Modifier else Modifier.verticalScroll(rememberScrollState())
 
         NavHost(
             navController = navController,
             startDestination = ViewType.main.name,
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(innerPadding)
+            modifier = Modifier.fillMaxSize().then(scrollModifier).padding(innerPadding)
         ) {
             composable(route = ViewType.main.name) {
                 MainScreen(viewModel, navController)
@@ -90,6 +95,9 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
             }
             composable(route = ViewType.plan.name) {
                 PlanningScreen(viewModel, navController)
+            }
+            composable(route = ViewType.combat.name) {
+                CombatScreen(viewModel, navController)
             }
         }
     }

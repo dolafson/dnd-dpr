@@ -62,6 +62,12 @@ class AttackAction(
     fun getClassFeatures() =
         if (combatant.combatant !is PlayerCharacter) emptyList() else combatant.combatant.getClassFeaturesEnabled()
 
+    /** the TargetSelector strategy that picked the target in chooseTarget(), recorded on this action's results */
+    var targetStrategy: TargetSelectionStrategy? = null
+
+    /** why chooseTarget() narrowed the candidate list before the TargetSelector ran (empty = all opponents) */
+    val targetNarrowing = mutableListOf<String>()
+
     fun takeAction(): List<CombatActionResult> {
         logDebug { "combatant=$combatant is taking action" }
         actionId = 0
@@ -99,8 +105,14 @@ class AttackAction(
                 combatant.add (TargetEffect(turnId, givesAdvantage))
             }
 
-            actionResultList.addAll (takeAttackAction (attack))
+            val attackResults = takeAttackAction (attack)
+            attackResults.forEach {
+                it.targetStrategy = targetStrategy
+                it.targetNarrowing = targetNarrowing.toList()
+            }
+            actionResultList.addAll (attackResults)
 
+            // extra attacks (Cleave etc.) pick a nearby target without the TargetSelector, so they get no strategy
             val additionalAttack = getAdditionalAttack(attackList)
             if (additionalAttack != null) {
                 target = additionalAttack.target as CombatantWithStatus
@@ -161,8 +173,12 @@ class AttackAction(
         // if you are within melee range of a healthy opponent, you can't move (don't provoke an oppy attack) ...
         // just attack someone right in front of you
         val inMeleeRange = getPositiveOpponents().filter { combatant.distance(it) <= Distance.melee() }
+        targetNarrowing.clear()
         if (inMeleeRange.isNotEmpty()) {
-            return TargetSelector(combat, combatant, inMeleeRange).select().first  // early return because we can't move
+            targetNarrowing.add("opponents in melee range")
+            val (meleeTarget, strategy) = TargetSelector(combat, combatant, inMeleeRange).select()
+            targetStrategy = strategy
+            return meleeTarget  // early return because we can't move
         }
 
         var targetList: List<CombatantWithStatus>
@@ -171,6 +187,7 @@ class AttackAction(
         if (combatant.target != null && combatant.target!!.isPositive()) {
             logDebug { "chooseTarget: keeping current target = ${combatant.target}" }
             targetList = listOf(combatant.target!!)
+            targetNarrowing.add("kept current target")
         }
         else {
             targetList = getPositiveOpponents()
@@ -179,6 +196,7 @@ class AttackAction(
         if (targetList.isEmpty()) {
             // if all you have are a few dying/stable opponents, keep sticking a fork in them until they're done
             targetList = getNotDeadOpponents()
+            if (targetList.isNotEmpty()) targetNarrowing.add("only dying/stable opponents left")
         }
         if (targetList.isEmpty()) {
             return null // early return because we have no targets
@@ -187,10 +205,13 @@ class AttackAction(
         // if you are currently someone else's target, target them back
         val attackingMeList = targetList.filter { it.canTakeAction() && it.target == combatant }.toList()
         if (!attackingMeList.isEmpty()) {
+            if (attackingMeList.size < targetList.size) targetNarrowing.add("opponents attacking me")
             targetList = attackingMeList
         }
 
-        val target = TargetSelector(combat, combatant, targetList).select().first ?: return null
+        val (selected, strategy) = TargetSelector(combat, combatant, targetList).select()
+        targetStrategy = strategy
+        val target = selected ?: return null
 
         // now that we know we aren't in melee range, it is safe to move about the playing field as needed
 
