@@ -25,6 +25,12 @@ data class DprUiState(
 
     var scenarioResultList: List<ScenarioResult>? = null,
     var combatList: List<Combat>? = null,
+
+    // combat loop (Y): runs in the view model, so it continues while CombatScreen shows the battles finished so far
+    var combatRunning: Boolean = false,
+    var combatProgress: Float = 0f,
+    var combatTotal: Int = 0,
+    var combatSummary: String = "",
 ) {
     fun getSettings(): DprSettings {
         return DprSettings(

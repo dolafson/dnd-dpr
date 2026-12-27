@@ -207,7 +207,10 @@ private fun fieldPairs(result: CombatActionResult, field: CombatActionResultFiel
 @Composable
 fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
 {
-    val combats = remember { viewModel.getCombatList()?.sortedBy { it.battleId } ?: emptyList() }
+    // battles are added as they finish (the loop may still be running); completion order keeps indices stable
+    val uiState by viewModel.uiState.collectAsState()
+    val combats = uiState.combatList ?: emptyList()
+    val currentCombats by rememberUpdatedState(combats)
 
     var battleIndex by remember { mutableStateOf(0) }
     var turnId by remember { mutableStateOf(0) }
@@ -255,14 +258,16 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
 
     // shared by swipe gestures and arrow keys
     fun changeBattle(delta: Int) {
-        if (selected != null || combats.isEmpty()) return
-        battleIndex = (battleIndex + delta).coerceIn(0, combats.size - 1)
-        turnId = turnId.coerceAtMost(finalTurn(combats[battleIndex]))
+        val list = currentCombats
+        if (selected != null || list.isEmpty()) return
+        battleIndex = (battleIndex + delta).coerceIn(0, list.size - 1)
+        turnId = turnId.coerceAtMost(finalTurn(list[battleIndex]))
     }
 
     fun changeTurn(delta: Int) {
-        if (selected != null || combats.isEmpty()) return
-        turnId = (turnId + delta).coerceIn(0, finalTurn(combats[battleIndex]))
+        val list = currentCombats
+        if (selected != null || list.isEmpty()) return
+        turnId = (turnId + delta).coerceIn(0, finalTurn(list[battleIndex]))
     }
 
     // desktop: arrow keys act like swipes in the same direction
@@ -288,7 +293,7 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
             }
             true
         }
-        .pointerInput(combats) {
+        .pointerInput(Unit) {
             detectTapGestures(
                 // while the popup is shown, any tap outside it (in the inset margin) closes it
                 onDoubleTap = {
@@ -301,7 +306,7 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
                 },
             )
         }
-        .pointerInput(combats) {
+        .pointerInput(Unit) {
             var total = Offset.Zero
             var atTop = true      // table could not scroll back when the swipe started
             var atBottom = true   // table could not scroll forward when the swipe started
@@ -339,7 +344,9 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                val battleLabel = if (combat == null) "-" else "${combat.battleId}  (${battleIndex + 1} of ${combats.size})"
+                // "Battle 3 (12/30 done)": page-style battle number, then battles finished so far out of the total
+                val total = if (uiState.combatTotal > 0) uiState.combatTotal else combats.size
+                val battleLabel = if (combat == null) "-" else "${battleIndex + 1} (${combats.size}/$total done)"
                 Text("Battle $battleLabel", style = MaterialTheme.typography.labelLarge, color = Color.Black)
                 val turnLabel = if (isFinal) "Final results" else "Turn $turnId of ${maxTurn(combat)}"
                 Text(turnLabel, style = MaterialTheme.typography.labelLarge, color = Color.Black)

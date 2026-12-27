@@ -16,17 +16,23 @@
 package com.vikinghelmet.dnd.dprapp
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.vikinghelmet.dnd.dpr.action.Combatant
 import com.vikinghelmet.dnd.dpr.action.CombatantMenuItem
 import com.vikinghelmet.dnd.dpr.editable.EditablePlayerCharacter
 import com.vikinghelmet.dnd.dpr.scenario.combat.Combat
+import com.vikinghelmet.dnd.dpr.scenario.combat.CombatCollection
 import com.vikinghelmet.dnd.dpr.scenario.onesided.ScenarioResult
 import com.vikinghelmet.dnd.dpr.util.NumericRange
 import com.vikinghelmet.dnd.dprapp.data.DprUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.time.TimeSource
 
 class DprViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(DprUiState())
@@ -84,7 +90,64 @@ class DprViewModel : ViewModel() {
 
     fun setCombatList(combatList: List<Combat>) {
         _uiState.update { currentState ->
-            currentState.copy(combatList = combatList)
+            // clearing the list (e.g. for a scenario run) also clears the previous combat summary
+            if (combatList.isEmpty()) currentState.copy(combatList = combatList, combatSummary = "")
+            else currentState.copy(combatList = combatList)
+        }
+    }
+
+    fun isCombatRunning() = _uiState.value.combatRunning
+
+    /**
+     * Run the combat simulations in the view model's scope, so they keep running after navigating to CombatScreen.
+     * combatList grows (in completion order) as each battle finishes; onFirstBattle is called after the first one.
+     */
+    fun runCombatLoop(loop: CombatCollection, numSimulations: Int, onFirstBattle: () -> Unit) {
+        if (isCombatRunning()) return
+        _uiState.update {
+            it.copy(combatList = emptyList(), combatRunning = true, combatProgress = 0f,
+                    combatTotal = numSimulations, combatSummary = "")
+        }
+
+        viewModelScope.launch {
+            val channel = Channel<Combat>(capacity = numSimulations)
+
+            // diagnostics: log start/end of each battle with elapsed time and thread name
+            val loopStart = TimeSource.Monotonic.markNow()
+            fun stamp() = "t=+${loopStart.elapsedNow().inWholeMilliseconds}ms thread=${currentThreadName()}"
+
+            // cap concurrent battles at (cores - 1), leaving a core for the UI; without a cap, Kotlin/Native (iOS)
+            // runs all battles at once on separate threads, so none finishes until near the end
+            val parallelism = (availableCores() - 1).coerceAtLeast(1)
+            println("combat loop: cores=${availableCores()}, concurrent battles=$parallelism")
+
+            // run the simulations on the Default dispatcher, at most `parallelism` at a time
+            launch(Dispatchers.Default.limitedParallelism(parallelism)) {
+                repeat(numSimulations) { sim ->
+                    launch {
+                        println("combat sim $sim start: ${stamp()}")
+                        val combat = loop.runOnce()
+                        println("combat sim $sim end:   ${stamp()} battleId=${combat.battleId} turns=${combat.actionResultList.maxOfOrNull { it.turnId } ?: 0}")
+                        channel.send(combat)
+                    }
+                }
+            }
+
+            // receive results one at a time (on the main thread), publishing each as it completes
+            val combatList = mutableListOf<Combat>()
+            repeat(numSimulations) {
+                combatList.add(channel.receive())
+                _uiState.update {
+                    it.copy(combatList = combatList.toList(),
+                            combatProgress = combatList.size.toFloat() / numSimulations.toFloat())
+                }
+                if (combatList.size == 1) onFirstBattle()
+            }
+            channel.close()
+
+            val summary = loop.getTeamADeathPercentages() +
+                    "\n\nDuration = ${loopStart.elapsedNow().inWholeSeconds} secs"
+            _uiState.update { it.copy(combatRunning = false, combatSummary = summary) }
         }
     }
 

@@ -30,13 +30,9 @@ import com.vikinghelmet.dnd.dprapp.ui.widgets.BasicTextMenu
 import com.vikinghelmet.dnd.dprapp.ui.widgets.CombatantMenu
 import com.vikinghelmet.dnd.dprapp.ui.widgets.NumericMenu
 import dev.shivathapaa.logger.api.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlin.time.TimeSource
-import kotlin.time.measureTime
 
 fun getCombatants() = dprFiles.getPartyList() + dprFiles.getEditableCharacterList() + Globals.monsters
 
@@ -61,6 +57,13 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
     //val fileOpener = LocalFileOpener.current
 
     var outputText  by remember { mutableStateOf("") }
+
+    val uiState by viewModel.uiState.collectAsState()
+
+    // combat summary (death percentages, duration) is kept in the view model, so it is shown again on return
+    LaunchedEffect(uiState.combatSummary) {
+        if (uiState.combatSummary.isNotEmpty()) outputText = uiState.combatSummary
+    }
 
     LaunchedEffect(Unit) {
         Log.w("Main Screen Launched")
@@ -156,49 +159,13 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
         val loop = CombatCollection(teamA, teamB, numSimulations)
         loop.log()
 
-        scope.launch {
-            outputText = "Starting combat loop\n"
-            loading = true
-            currentProgress = 0f
+        outputText = "Starting combat loop\n"
 
-            val combatList = mutableListOf<Combat>()
-            val channel = Channel<Combat>(capacity = numSimulations)
-
-            // diagnostics: log start/end of each battle with elapsed time and thread name
-            val loopStart = TimeSource.Monotonic.markNow()
-            fun stamp() = "t=+${loopStart.elapsedNow().inWholeMilliseconds}ms thread=${currentThreadName()}"
-
-            // cap concurrent battles at (cores - 1), leaving a core for the UI; without a cap, Kotlin/Native (iOS)
-            // runs all battles at once on separate threads, so none finishes until near the end
-            val parallelism = (availableCores() - 1).coerceAtLeast(1)
-            println("combat loop: cores=${availableCores()}, concurrent battles=$parallelism")
-
-            val elapsed = measureTime {
-                // run the simulations on the Default dispatcher, at most `parallelism` at a time
-                launch(Dispatchers.Default.limitedParallelism(parallelism)) {
-                    repeat(numSimulations) { sim ->
-                        launch {
-                            println("combat sim $sim start: ${stamp()}")
-                            val combat = loop.runOnce()
-                            println("combat sim $sim end:   ${stamp()} battleId=${combat.battleId} turns=${combat.actionResultList.maxOfOrNull { it.turnId } ?: 0}")
-                            channel.send(combat)
-                        }
-                    }
-                }
-
-                // receive results one at a time, updating progress as each completes
-                repeat(numSimulations) {
-                    combatList.add(channel.receive())
-                    currentProgress = combatList.size.toFloat() / numSimulations.toFloat()
-                }
+        // runs in the view model (survives navigation); show CombatScreen as soon as the first battle is done
+        viewModel.runCombatLoop(loop, numSimulations) {
+            if (navHostController.currentDestination?.route == ViewType.main.name) {
+                navHostController.navigate(ViewType.combat.name)
             }
-
-            channel.close()
-            outputText = loop.getTeamADeathPercentages()
-            outputText += "\n\nDuration = ${elapsed.inWholeSeconds} secs"
-            loading = false
-            viewModel.setCombatList(combatList)
-            navHostController.navigate(ViewType.combat.name) // show the results right away
         }
     }
 
@@ -349,18 +316,18 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
                 ) { Text("X") }
 
                 Button(
-                    enabled = viewModel.isReadyForAttack(),
+                    enabled = viewModel.isReadyForAttack() && !uiState.combatRunning,
                     modifier = Modifier.padding(top = 5.dp),
                     onClick = { runCombat() }
                 ) { Text("Y") }
             }
         }
 
-        if (loading) {
+        if (loading || uiState.combatRunning) {
             Spacer(Modifier.height(20.dp))
 
             LinearProgressIndicator(
-                progress = { currentProgress },
+                progress = { if (uiState.combatRunning) uiState.combatProgress else currentProgress },
                 modifier = Modifier.fillMaxWidth(),
             )
 
