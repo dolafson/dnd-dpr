@@ -319,13 +319,13 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
                 },
                 onDragEnd = {
                     if (abs(total.x) > abs(total.y)) {
-                        // swipe left: previous battle; swipe right: next battle
-                        if (abs(total.x) >= swipeThreshold) changeBattle(if (total.x < 0) -1 else 1)
+                        // finger moves left: next battle; finger moves right: previous battle
+                        if (abs(total.x) >= swipeThreshold) changeBattle(if (total.x < 0) 1 else -1)
                     } else if (abs(total.y) >= swipeThreshold) {
-                        // swipe up: previous turn; swipe down: next turn -- but only if the swipe started with the
-                        // table already at that edge, otherwise the swipe was used to scroll
-                        if (total.y < 0 && atBottom) changeTurn(-1)
-                        if (total.y > 0 && atTop) changeTurn(1)
+                        // finger moves up: next turn; finger moves down: previous turn (like turning pages) -- but only
+                        // if the swipe started with the table already at that edge, otherwise the swipe was used to scroll
+                        if (total.y < 0 && atBottom) changeTurn(1)
+                        if (total.y > 0 && atTop) changeTurn(-1)
                     }
                 },
             )

@@ -35,6 +35,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlin.time.TimeSource
 import kotlin.time.measureTime
 
 fun getCombatants() = dprFiles.getPartyList() + dprFiles.getEditableCharacterList() + Globals.monsters
@@ -163,11 +164,25 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
             val combatList = mutableListOf<Combat>()
             val channel = Channel<Combat>(capacity = numSimulations)
 
+            // diagnostics: log start/end of each battle with elapsed time and thread name
+            val loopStart = TimeSource.Monotonic.markNow()
+            fun stamp() = "t=+${loopStart.elapsedNow().inWholeMilliseconds}ms thread=${currentThreadName()}"
+
+            // cap concurrent battles at (cores - 1), leaving a core for the UI; without a cap, Kotlin/Native (iOS)
+            // runs all battles at once on separate threads, so none finishes until near the end
+            val parallelism = (availableCores() - 1).coerceAtLeast(1)
+            println("combat loop: cores=${availableCores()}, concurrent battles=$parallelism")
+
             val elapsed = measureTime {
-                // launch all simulations in parallel on the Default dispatcher
-                launch(Dispatchers.Default) {
-                    repeat(numSimulations) {
-                        launch { channel.send(loop.runOnce()) }
+                // run the simulations on the Default dispatcher, at most `parallelism` at a time
+                launch(Dispatchers.Default.limitedParallelism(parallelism)) {
+                    repeat(numSimulations) { sim ->
+                        launch {
+                            println("combat sim $sim start: ${stamp()}")
+                            val combat = loop.runOnce()
+                            println("combat sim $sim end:   ${stamp()} battleId=${combat.battleId} turns=${combat.actionResultList.maxOfOrNull { it.turnId } ?: 0}")
+                            channel.send(combat)
+                        }
                     }
                 }
 
