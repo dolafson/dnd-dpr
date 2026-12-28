@@ -40,9 +40,16 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
 {
     val logger = LoggerFactory.get("com.vikinghelmet.dnd.dprapp.ui.screens.CombatantScreen")
 
-    var combatant by remember { mutableStateOf(viewModel.getCombatant(onTeamA)) }
-    var combatantName by rememberSaveable { mutableStateOf("") }
-    val textFieldState = rememberTextFieldState()
+    // set when Plan is pressed; saveable, so it survives while PlanningScreen is on top of this screen
+    var returningFromPlan by rememberSaveable { mutableStateOf(false) }
+
+    // character to show: coming back from PlanningScreen -> the character last viewed here (the one sent to Plan);
+    // otherwise (opened from MainScreen A or B) -> that team's selected combatant
+    fun initialCombatant() =
+        (if (returningFromPlan) viewModel.getCurrentCharacter() else null) ?: viewModel.getCombatant(onTeamA)
+
+    var combatant by remember { mutableStateOf(initialCombatant()) }
+    val textFieldState = rememberTextFieldState(combatant?.toString() ?: "")
 
     var currentProgress by remember { mutableFloatStateOf(5f) }
     var loading by remember { mutableStateOf(false) }
@@ -54,13 +61,16 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
         options.clear()
         options.addAll(getCombatants()) //dprFiles.getEditableCharacterNameList())
 
-        combatant = Globals.getMonsterOrNull(combatantName)
-        if (combatant == null) {
-            combatant = dprFiles.getEditableCharacter(combatantName)
-        }
+        returningFromPlan = false
+        textFieldState.setTextAndPlaceCursorAtEnd(combatant?.toString() ?: "")
+    }
 
-        if (combatantName.isNotBlank()) {
-            textFieldState.setTextAndPlaceCursorAtEnd(combatantName)
+    // no OK button: choosing a character (or monster/party) makes it this team's selection right away
+    fun select(selected: CombatantMenuItem?) {
+        combatant = selected
+        if (selected != null) {
+            viewModel.setCombatant(selected, onTeamA)
+            saveSettings(viewModel)
         }
     }
 
@@ -141,7 +151,7 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
             }
         }
 
-        combatant = newCharacter
+        select(newCharacter)
         //println("after adding new character(s), options = $options, combatant = ${combatant?.getName()}")
     }
 
@@ -153,7 +163,7 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
             .combinedClickable(onClick = {}, onDoubleClick =  { navHostController.popBackStack() })
     ) {
         CombatantMenu(textFieldState, false, getCombatants()) { selected ->
-            combatant = selected
+            select(selected)
             textFieldState.setTextAndPlaceCursorAtEnd(selected?.toString() ?: "")
         }
 
@@ -169,6 +179,7 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
                 enabled = (combatant != null && combatant is EditablePlayerCharacter), //isCharacterInList(textFieldState, options),
                 onClick = {
                     viewModel.setCurrentCharacter(combatant as EditablePlayerCharacter?)
+                    returningFromPlan = true
                     navHostController.navigate(ViewType.plan.name)
                 }
             ) { Text("Plan") }
@@ -208,21 +219,5 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
             logger.warn { "TODO: display party members" }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 50.dp),
-            horizontalArrangement = Arrangement.End
-        ) {
-            TextButton(onClick = {
-                navHostController.popBackStack()
-            }) { Text("Dismiss") }
-
-            Spacer(Modifier.width(8.dp))
-
-            Button(onClick = {
-                viewModel.setCombatant(combatant, onTeamA)
-                saveSettings(viewModel)
-                navHostController.popBackStack()
-            }) { Text("OK") }
-        }
     }
 }

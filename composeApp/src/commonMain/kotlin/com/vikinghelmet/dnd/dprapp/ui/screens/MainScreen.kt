@@ -238,7 +238,7 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
                 }
 
                 Row(modifier = Modifier.padding(top = 20.dp, bottom = 10.dp)) {
-                    Text(text = "Proximity", modifier = Modifier.padding(end = 10.dp))
+                    Text(text = "Range", modifier = Modifier.padding(end = 10.dp))
 
                     val teamA = viewModel.getCombatant(true)
                     val ranges = if (teamA is Combatant) teamA.getActionsAvailable().getRanges() else emptyList()

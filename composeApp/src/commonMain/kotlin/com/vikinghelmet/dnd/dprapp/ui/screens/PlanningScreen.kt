@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +25,15 @@ fun PlanningScreen(viewModel: DprViewModel,
 {
     var character: EditablePlayerCharacter = viewModel.getCurrentCharacter()!!
     var planViewModel = remember { PlanViewModel(character) }
+
+    // no OK button: the plan is saved when leaving this screen (back / double tap)
+    DisposableEffect(Unit) {
+        onDispose {
+            println("saving plan to local file")
+            character.editableFields.plan = planViewModel.toPersistentFormat()
+            dprFiles.saveEditableCharacter(character.editableFields)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -80,24 +90,5 @@ fun PlanningScreen(viewModel: DprViewModel,
         }
 
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
-            horizontalArrangement = Arrangement.End
-        ) {
-            TextButton(onClick = { navHostController.popBackStack() }) { Text("Dismiss") }
-
-            Spacer(Modifier.width(8.dp))
-
-            Button( onClick = {
-                //println("after updates, plan = $planViewModel")
-                println ("saving plan to local file")
-                character.editableFields.plan = planViewModel.toPersistentFormat()
-                dprFiles.saveEditableCharacter(character.editableFields)
-
-                navHostController.popBackStack()
-            }) {
-                Text("OK")
-            }
-        }
     }
 }

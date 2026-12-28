@@ -16,6 +16,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vikinghelmet.dnd.dpr.action.Action
 import com.vikinghelmet.dnd.dpr.action.Attack
+import com.vikinghelmet.dnd.dpr.action.Damage
 import com.vikinghelmet.dnd.dpr.action.Turn
 import com.vikinghelmet.dnd.dpr.action.Weapon
 import com.vikinghelmet.dnd.dpr.action.enums.WeaponProperty
@@ -33,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -63,17 +65,6 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
     val character = combatant as EditablePlayerCharacter
     val subclass = character.getSubclassName()
 
-    Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
-        Column { Text("Level") }
-        Column(modifier = Modifier.padding(start = 20.dp)) {
-            // NumericMenu(viewModel.getCharacterLevel(), { newLevel ->
-            NumericMenu(NumericRange(character.from.getLevel(), 20, character.getLevel()), { newLevel ->
-                character.editableFields.level = newLevel
-                modifyCounter++
-            })
-        }
-    }
-
     // same Proximity menu as MainScreen (shared via the view model); ranges come from this character's actions
     var proximity by remember { mutableStateOf(viewModel.getProximity()) }
     val rangeOptions = remember(modifyCounter) {
@@ -96,8 +87,18 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
         ActionDamagePopup(viewModel, character, action, proximity) { popupAction = null }
     }
 
-    Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
-        Text(text = "Proximity", modifier = Modifier.padding(end = 10.dp))
+    // Level, then Proximity to its right
+    Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Level")
+        Column(modifier = Modifier.padding(start = 20.dp)) {
+            // NumericMenu(viewModel.getCharacterLevel(), { newLevel ->
+            NumericMenu(NumericRange(character.from.getLevel(), 20, character.getLevel()), { newLevel ->
+                character.editableFields.level = newLevel
+                modifyCounter++
+            })
+        }
+
+        Text(text = "Range", modifier = Modifier.padding(start = 20.dp, end = 10.dp))
 
         BasicTextMenu("$proximity", rangeOptions, 40.dp, 90.dp) { newValue ->
             println("new proximity: $newValue")
@@ -206,13 +207,24 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
             Column(modifier = Modifier.padding(start = 20.dp)) {
                 Text("Damage", fontWeight = FontWeight.Bold)
                 character.getWeaponList().distinct().forEach { weapon ->
-                    Text(weapon.getDamageList().toString(), color = rangeColor(weapon.getActionName()), modifier = actionClick(weapon.getActionName()))
+                    Text(damageText(weapon.getDamageList()), color = rangeColor(weapon.getActionName()), modifier = actionClick(weapon.getActionName()))
                 }
             }
         }
     }
 }
 
+
+/** weapon damage as "1d8 + 3" (weapon and ability bonuses combined, no damage type); several entries joined by ", " */
+private fun damageText(damageList: List<Damage>): String =
+    damageList.joinToString(", ") { d ->
+        val n = d.bonus + d.abilityBonus
+        when {
+            n > 0 -> "${d.dice} + $n"
+            n < 0 -> "${d.dice} - ${-n}"
+            else  -> "${d.dice}"
+        }
+    }
 
 /**
  * Popup (inset 100dp top/bottom, 50dp left/right) with an action's damage for one use, from ScenarioCalculator, optionally combined with a bonus

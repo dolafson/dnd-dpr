@@ -5,7 +5,6 @@ import com.vikinghelmet.dnd.dpr.character.feats.Feat
 import com.vikinghelmet.dnd.dpr.character.spells.PreparedSpell
 import com.vikinghelmet.dnd.dpr.character.spells.PreparedSpellRemote
 import com.vikinghelmet.dnd.dpr.character.stats.AbilityType
-import com.vikinghelmet.dnd.dpr.spells.Properties
 import com.vikinghelmet.dnd.dpr.spells.Spell
 import com.vikinghelmet.dnd.dpr.util.Constants
 import com.vikinghelmet.dnd.dpr.util.Globals
@@ -131,19 +130,19 @@ data class EditablePlayerCharacter (
             }
         }
 
-        // final audit: if not all slots are filled, add a placeholder
+        // final audit: if not all slots are filled, log a warning (previously added a placeholder, but this was broken & ugly)
         for (spellLevel in Constants.SPELL_LEVELS) {
             if (result[spellLevel] == null) break
 
             val max = getNumberOfSlotsAtSpellLevel(spellLevel)
             val size = result[spellLevel]!!.size
-            // println("spellLevel: $spellLevel, maxSlots: $max, filled: $size")
-
+            println("spellLevel: $spellLevel, maxSlots: $max, filled: $size")
+/*
             repeat (max-size) {
                 // TODO: better placeholder ...
                 val props = Properties("","",spellLevel,"")
                 result[spellLevel]!!.add(Spell("TODO","TODO","TODO", props,"TODO")) // hack
-            }
+            } */
         }
 
         // always prepped spells are usually not tracked in the plan; they get added here
