@@ -575,6 +575,7 @@ data class CombatantWithStatus(
         val possible = getPossibleTurns(target, range)
             .filter { it.matchesGoal(goal) }
             .filter { it.getSpell() == null || isSpellViable(target,combat, it) }
+            .filter { !recastsRunningSpell(it) }
 
         val numOpponents = combat?.getOpponents(this)?.size ?: 1
         val results = mutableListOf<RankedTurnOption>()
@@ -597,6 +598,17 @@ data class CombatantWithStatus(
         return results.sortedWith(  compareByDescending<RankedTurnOption> { it.ranking.ordinal }
             .thenByDescending { getHealingAmount(it.turn.getSpell()!!, false) } )
     }
+
+    /**
+     * true if the turn casts a concentration spell (eg. Hunter's Mark, Hex) that I am already concentrating on,
+     * with a target still standing: recasting would waste a slot (or use) for no gain
+     */
+    fun recastsRunningSpell(turn: Turn): Boolean =
+        turn.attacks.mapNotNull { it.action as? Spell }.filter { it.requiresConcentration() }.any { spell ->
+            spellCastList.any { cast ->
+                cast.isStillRunning() && cast.spell.name == spell.name && cast.targetList.any { !it.isDeadOrDying() }
+            }
+        }
 
     fun isSpellViable(
         target: CombatantWithStatus,

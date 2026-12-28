@@ -126,6 +126,11 @@ class Combat(val battleId: Int) {
         val startLocation = combatant.location.copy()
         val firstIndex = actionResultList.size
 
+        // everyone's HP as the turn starts; each result's targetHP is the target's HP after that result, so walking
+        // the turn's results in order gives the HP before each one (HP only changes via results within a turn)
+        val everyone = teamA + teamB
+        val hp = everyone.map { it.currentHP }.toMutableList()
+
         takeFullTurn(combatant)
 
         for (i in firstIndex until actionResultList.size) {
@@ -133,6 +138,11 @@ class Combat(val battleId: Int) {
             if (result.attacker == combatant) {
                 result.attackerStartCondition = startCondition
                 result.attackerStartLocation = startLocation
+            }
+            val index = everyone.indexOfFirst { it === result.target }
+            if (index >= 0) {
+                result.targetHPBefore = hp[index]
+                hp[index] = result.targetHP
             }
         }
     }

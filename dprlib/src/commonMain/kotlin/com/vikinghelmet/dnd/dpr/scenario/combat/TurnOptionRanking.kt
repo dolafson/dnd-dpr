@@ -72,6 +72,11 @@ enum class TurnOptionRanking {
     companion object {
 
         private fun fromTurnWithWeapon(turn: Turn): TurnOptionRanking {
+            return fromBonusActionSpell(turn) ?: WeaponSimple   // TODO: WeaponWithBonusActionHide,      // Rogue, Goblin
+        }
+
+        // weapon or cantrip turn with a bonus action spell: ranked by the kind of bonus action spell
+        private fun fromBonusActionSpell(turn: Turn): TurnOptionRanking? {
             val bonusActionSpell = turn.attacks.firstOrNull { it.action is Spell && it.isBonusAction == true }
             if (bonusActionSpell != null) {
                 val spell = bonusActionSpell.action as Spell
@@ -84,13 +89,17 @@ enum class TurnOptionRanking {
                 }
             }
 
-            // TODO: WeaponWithBonusActionHide,      // Rogue, Goblin
-
-            return WeaponSimple
+            return null
         }
 
         private fun fromTurnWithSpell(turn: Turn): TurnOptionRanking {
-            val spell = turn.getSpell()!!
+            // rank by the main action's spell; a cantrip with a bonus action spell (Hex + Eldritch Blast) is ranked
+            // like a weapon attack with that bonus action spell (Hex + Dagger), so the two are compared by damage
+            val mainSpell = turn.attacks.firstOrNull { it.action is Spell && it.isBonusAction != true }?.action as Spell?
+            if (mainSpell != null && mainSpell.isCantrip()) {
+                fromBonusActionSpell(turn)?.let { return it }
+            }
+            val spell = mainSpell ?: turn.getSpell()!!
 
             // special case spell
             if (spell.name.equals("Spare the Dying")) {

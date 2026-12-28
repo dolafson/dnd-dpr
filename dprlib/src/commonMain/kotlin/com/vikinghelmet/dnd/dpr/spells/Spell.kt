@@ -214,12 +214,25 @@ open class Spell(
 
             if (level < 0) return true // SavingThrowAction such as Breath Weapon
 
-            val maxSlots = combatant.getSpellSlots()[level - 1]
-            val slotsUsed = spellCastList.count {
-                it.properties.Level == level && SpellsWithComplexRules.fromName(it.name) != HuntersMark
+            // a spell can be cast with a slot of its own level or higher (eg. warlock pact slots are all one level).
+            // Slots taken by earlier spells are not tracked individually, so check whether ALL the spells cast so far
+            // plus this one can still be fitted into the slots: for every level k, the number of spells of level >= k
+            // must not exceed the number of slots of level >= k
+            val slots = combatant.getSpellSlots()
+            val levelsUsed = spellCastList
+                .filter { it.properties.Level > 0 && SpellsWithComplexRules.fromName(it.name) != HuntersMark &&
+                          SpellsWithComplexRules.fromName(it.name)?.isChannelDivinity() != true }
+                .map { it.properties.Level } + level
+
+            for (k in level downTo 1) {
+                val spellsAtOrAbove = levelsUsed.count { it >= k }
+                val slotsAtOrAbove  = slots.drop(k - 1).sum()
+                if (spellsAtOrAbove > slotsAtOrAbove) {
+                    Globals.debug("not enough slots: level=$level, slots=$slots, spellsUsed = $spellCastList")
+                    return false
+                }
             }
-            if (slotsUsed >= maxSlots) Globals.debug("not enough slots: level=$level, slotsUsed=$slotsUsed, max=$maxSlots, spellsUsed = $spellCastList")
-            return (slotsUsed < maxSlots)
+            return true
         }
 
     }

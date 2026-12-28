@@ -40,6 +40,7 @@ data class CombatActionResult(
 
     /** the attacker's location at the start of their turn (set by Combat.fullTurn); null if not recorded */
     var attackerStartLocation: Location? = null
+    var targetHPBefore: Int? = null  // target's HP just before this action's damage/healing (set by Combat.fullTurn)
 
     /** for attacks: the strategy the attacker used to pick the target (set by AttackAction); null otherwise */
     var targetStrategy: TargetSelectionStrategy? = null

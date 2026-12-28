@@ -258,6 +258,8 @@ open class TargetEffect (
                 // duration = 1 hour
                 // choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen ability
                 // TODO: user-selection ?
+                // the caster deals an extra 1d6 necrotic damage whenever they hit the target with an attack
+                attackerExtraDamageOnHit = DiceBlock("1d6")
             }
             SpellsWithComplexRules.HuntersMark -> { // 2024 rules // not sure if this belongs here or somewhere else
                 // duration = 1 hour

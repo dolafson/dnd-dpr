@@ -25,8 +25,21 @@ class TurnBuilder(
         }
 
         for (action in actionList) {
-            if (action is Spell) { // generally spell attacks do not get bonus actions
+            if (action is Spell) {
                 turnOptions.add(Turn(attacks = listOf(Attack(target = target, action = action))))
+
+                // a cantrip that makes an attack roll can be paired with a bonus action spell (2014 and 2024 rules both
+                // allow BA spell + cantrip, e.g. Hex + Eldritch Blast); saving throw cantrips (Mind Sliver) and leveled
+                // spells are not. Skip healing BA spells (cast on their own, above) and those that must follow a
+                // weapon hit (smites)
+                if (action.isCantrip() && action.getSpellAttacks(0).any { it.isMeleeOrRangeAttack() }) {
+                    bonusActionSpells.filter { !it.isHealing() && !it.takeImmediatelyAfterHitting() }.forEach { bonus ->
+                        val ba = Attack(target = target, action = bonus, isBonusAction = true)
+                        val main = Attack(target = target, action = action)
+                        turnOptions.add(Turn(attacks = listOf(ba, main)))
+                        turnOptions.add(Turn(attacks = listOf(main, ba)))
+                    }
+                }
                 continue
             }
             if (action !is Weapon) {

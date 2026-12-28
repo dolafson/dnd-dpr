@@ -202,6 +202,11 @@ private fun fieldPairs(result: CombatActionResult, field: CombatActionResultFiel
         if (field == CombatActionResultField.attackerLocation && start != null && start != result.attackerNewLocation) {
             value = "$start → $value"
         }
+        // target HP before and after this action's damage/healing, e.g. "7 → 0"; a single value if unchanged
+        val hpBefore = result.targetHPBefore
+        if (field == CombatActionResultField.targetHP && hpBefore != null && hpBefore != result.targetHP) {
+            value = "$hpBefore → $value"
+        }
         val pair = (popupLabels[field] ?: field.name) to value
         val strategy = result.targetStrategy
         if (field == CombatActionResultField.attackerName && strategy != null) {

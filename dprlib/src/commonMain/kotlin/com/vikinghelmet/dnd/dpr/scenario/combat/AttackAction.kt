@@ -346,6 +346,8 @@ class AttackAction(
                 }
         }
 
+        damageList.addAll(getMarkDamage(attack, baseDamageList))
+
         if (combatant.any { it.cause == Rage }) {
             attack.actionModifiers.add(Rage)
             damageList.add (Damage (DiceBlock(), 2, 0, baseDamageList.first().type)) // TODO: 2 -> table driven amount
@@ -400,6 +402,10 @@ class AttackAction(
         val spell = attack.action as Spell
         logDebug { "spell = ${spell.fullString()}" }
 
+        if (isMarkSpell(spell)) {
+            return markTarget(spell, attack)
+        }
+
         val result = mutableListOf<CombatActionResult>()
         for (spellAttack in spell.getSpellAttacks(attackBonus)) {
             logDebug { "spell = ${spell.name}, spellAttack = $spellAttack" }
@@ -421,6 +427,38 @@ class AttackAction(
 
         combatant.recordSpellCasting(spell, turnId, targetList)
         return result
+    }
+
+    // --------------------------------------------------------------------
+    // "mark" spells (Hunter's Mark, Hex): no attack roll, no save, no damage on casting; while the caster keeps
+    // concentration, their attacks that hit the marked target deal extra damage (see getMarkDamage)
+
+    fun isMarkSpell(spell: Spell): Boolean =
+        TargetEffect(0, spell).attackerExtraDamageOnHit.isNotEmpty() &&
+        spell.getSpellAttacks(0).none { it.isSavingThrowAttack() || !it.isNoDamageAttack() }
+
+    fun markTarget(spell: Spell, attack: Attack): List<CombatActionResult> {
+        logInfo { "${spell.name}: marking target ${target.shortName()}" }
+        target.add(TargetEffect(turnId, spell))  // shown in the target's effects; removed when concentration breaks
+        combatant.recordSpellCasting(spell, turnId, listOf(target))
+        return listOf(attackResult(target, attack, emptyList()))
+    }
+
+    /** extra damage from this attacker's running mark spells on the current target, for an attack that hits */
+    fun getMarkDamage(attack: Attack, baseDamageList: List<Damage>): List<Damage> =
+        combatant.spellCastList
+            .filter { it.isStillRunning() && it.targetList.any { t -> t === target } && isMarkSpell(it.spell) }
+            .filter { appliesToAttack(it.spell, attack) }
+            .map { Damage(TargetEffect(0, it.spell).attackerExtraDamageOnHit.copy(), 0, 0, markDamageType(it.spell, baseDamageList)) }
+
+    // 2014 Hunter's Mark: weapon attacks only; 2024 Hunter's Mark and Hex: any attack roll
+    private fun appliesToAttack(spell: Spell, attack: Attack) =
+        !(spell.is2014() && spell.name == "Hunter's Mark") || attack.action is Weapon
+
+    private fun markDamageType(spell: Spell, baseDamageList: List<Damage>): DamageType = when {
+        spell.name == "Hex" -> DamageType.necrotic
+        spell.is2014() -> baseDamageList.firstOrNull()?.type ?: DamageType.force  // 2014 HM: untyped, use the weapon's
+        else -> DamageType.force                                                  // 2024 HM
     }
 
     fun castSavingThrowSpell(
