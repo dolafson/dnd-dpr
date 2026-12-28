@@ -1,6 +1,31 @@
 package com.vikinghelmet.dnd.dprapp.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.vikinghelmet.dnd.dpr.action.Action
+import com.vikinghelmet.dnd.dpr.action.Attack
+import com.vikinghelmet.dnd.dpr.action.Turn
+import com.vikinghelmet.dnd.dpr.action.Weapon
+import com.vikinghelmet.dnd.dpr.action.enums.WeaponProperty
+import com.vikinghelmet.dnd.dpr.character.actions.ActionModifier
+import com.vikinghelmet.dnd.dpr.scenario.onesided.Scenario
+import com.vikinghelmet.dnd.dpr.scenario.onesided.ScenarioCalculator
+import com.vikinghelmet.dnd.dpr.spells.Spell
+import com.vikinghelmet.dnd.dpr.util.Constants
+import com.vikinghelmet.dnd.dpr.util.Globals
+import com.vikinghelmet.dnd.dpr.util.Party
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -17,6 +42,7 @@ import com.vikinghelmet.dnd.dpr.character.stats.AbilityType
 import com.vikinghelmet.dnd.dpr.editable.EditablePlayerCharacter
 import com.vikinghelmet.dnd.dpr.util.NumericRange
 import com.vikinghelmet.dnd.dprapp.DprViewModel
+import com.vikinghelmet.dnd.dprapp.ui.widgets.BasicTextMenu
 import com.vikinghelmet.dnd.dprapp.ui.widgets.NumericMenu
 import kotlin.uuid.ExperimentalUuidApi
 
@@ -45,6 +71,38 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
                 character.editableFields.level = newLevel
                 modifyCounter++
             })
+        }
+    }
+
+    // same Proximity menu as MainScreen (shared via the view model); ranges come from this character's actions
+    var proximity by remember { mutableStateOf(viewModel.getProximity()) }
+    val rangeOptions = remember(modifyCounter) {
+        character.getActionsAvailable().getRanges().sorted().map { Pair("$it", Color.Black) }
+    }
+
+    // spells and weapons usable as the main action at the current proximity, by the simulator's own rules
+    // (ActionsAvailable.getPrimaryAction); bonus-action-only spells are not highlighted (they appear in the popup's BA menu)
+    val inRange: Map<String, Action> = remember(modifyCounter, proximity) {
+        character.getActionsAvailable().getPrimaryAction(proximity).associateBy { it.getActionName() }
+    }
+    fun rangeColor(name: String) = if (name in inRange) Color.Blue else Color.Unspecified
+
+    // tapping a blue (in range) action shows its average damage in a popup
+    var popupAction by remember { mutableStateOf<Action?>(null) }
+    fun actionClick(name: String): Modifier =
+        inRange[name]?.let { action -> Modifier.clickable { popupAction = action } } ?: Modifier
+
+    popupAction?.let { action ->
+        ActionDamagePopup(viewModel, character, action, proximity) { popupAction = null }
+    }
+
+    Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
+        Text(text = "Proximity", modifier = Modifier.padding(end = 10.dp))
+
+        BasicTextMenu("$proximity", rangeOptions, 40.dp, 90.dp) { newValue ->
+            println("new proximity: $newValue")
+            proximity = newValue.toInt()
+            viewModel.setProximity(proximity)
         }
     }
 
@@ -125,7 +183,7 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
                     val label = if (selection.key == 0) "Cantrips" else "Level ${selection.key} Spells"
                     Text(label, fontWeight = FontWeight.Bold)
                     for (spell in selection.value) {
-                        Text(spell.name)
+                        Text(spell.name, color = rangeColor(spell.name), modifier = actionClick(spell.name))
                     }
                 }
             }
@@ -138,18 +196,114 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
             Column {
                 Text("Weapon", fontWeight = FontWeight.Bold)
                 character.getWeaponList().distinct()
-                    .forEach { weapon -> Text(weapon.name.replace(",.*".toRegex(), "")) }
+                    .forEach { weapon -> Text(weapon.name.replace(",.*".toRegex(), ""), color = rangeColor(weapon.getActionName()), modifier = actionClick(weapon.getActionName())) }
             }
             Column(modifier = Modifier.padding(start = 20.dp)) {
                 Text("Hit", fontWeight = FontWeight.Bold)
                 character.getWeaponList().distinct()
-                    .forEach { weapon -> Text("+" + character.getAttackBonus(weapon).toString()) }
+                    .forEach { weapon -> Text("+" + character.getAttackBonus(weapon).toString(), color = rangeColor(weapon.getActionName()), modifier = actionClick(weapon.getActionName())) }
             }
             Column(modifier = Modifier.padding(start = 20.dp)) {
                 Text("Damage", fontWeight = FontWeight.Bold)
                 character.getWeaponList().distinct().forEach { weapon ->
-                    Text(weapon.getDamageList().toString())
+                    Text(weapon.getDamageList().toString(), color = rangeColor(weapon.getActionName()), modifier = actionClick(weapon.getActionName()))
                 }
+            }
+        }
+    }
+}
+
+
+/**
+ * Popup (inset 100dp top/bottom, 50dp left/right) with an action's damage for one use, from ScenarioCalculator, optionally combined with a bonus
+ * action available at the current proximity (BA spells; for a Light weapon, an off-hand Light weapon attack).
+ * Target: team B from MainScreen (first member of a party), or a Goblin if none is selected.
+ * Tapping outside the popup closes it.
+ */
+@Composable
+private fun ActionDamagePopup(
+    viewModel: DprViewModel, character: EditablePlayerCharacter, action: Action, proximity: Int, onDismiss: () -> Unit)
+{
+    val target: Combatant = when (val b = viewModel.getCombatant(false)) {
+        is Party -> b.characterList.firstOrNull()
+        is Combatant -> b
+        else -> null
+    } ?: Globals.getMonster("Goblin")
+
+    val actionIsBonusAction = action is Spell && action.isBonusAction()
+
+    // bonus actions that can go with this action (same rules as TurnBuilder): BA spells in range, minus the
+    // "immediately after hitting" ones (smites etc.) unless the action is a weapon attack; off-hand Light weapons
+    val bonusActions: Map<String, Action> = remember(action, proximity) {
+        if (actionIsBonusAction) return@remember emptyMap()
+        val spells = character.getPreparedBonusActionSpells(proximity)
+            .filter { action is Weapon || !it.takeImmediatelyAfterHitting() }
+        val lightWeapons = if (action is Weapon && action.hasWeaponProperty(WeaponProperty.Light))
+            character.getActionsAvailable().getLightWeaponsForBA(proximity, action) else emptyList()
+        (spells + lightWeapons).associateBy { it.getActionName() }
+    }
+    val none = "none"
+    var bonusName by remember(action) { mutableStateOf(none) }
+
+    // action modifiers that change damage in ScenarioCalculator: weapon attacks only, and only those that add
+    // damage dice on a hit (e.g. Dreadful Strike, Colossus Slayer, Polar Strikes); applied once, to this attack
+    val modifiers: Map<String, ActionModifier> = remember(action) {
+        if (action !is Weapon) emptyMap()
+        else character.getActionModifiersAvailable().filter { it.getDamage().dice.isNotEmpty() }.associateBy { it.toString() }
+    }
+    var modifierName by remember(action) { mutableStateOf(none) }
+
+    val damage = remember(action, target, bonusName, modifierName) {
+        fun dpr(attacks: List<Attack>) = ScenarioCalculator(
+            Scenario(character, listOf(Turn(attacks)), 1, Constants.DEFAULT_TARGET_SPACING)
+        ).calculateDPRForAllTurns().totalDamage
+
+        val main = Attack(target, action, listOfNotNull(modifiers[modifierName]).toMutableList(), isBonusAction = actionIsBonusAction)
+        val bonus = bonusActions[bonusName]?.let { Attack(target, it, isBonusAction = true) }
+        when {
+            bonus == null -> dpr(listOf(main))
+            // like TurnBuilder: try the BA after and (unless it must follow a hit) before the action; keep the better
+            bonus.action is Spell && (bonus.action as Spell).takeImmediatelyAfterHitting() -> dpr(listOf(main, bonus))
+            else -> maxOf(dpr(listOf(main, bonus)), dpr(listOf(bonus, main)))
+        }
+    }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // inset 100dp top/bottom, 50dp left/right
+        Box(modifier = Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(horizontal = 50.dp, vertical = 100.dp)) {
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline)
+                .pointerInput(Unit) { detectTapGestures { } }  // consume taps inside the popup, so they don't close it
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp)
+            ) {
+                @Composable
+                fun line(label: String, content: @Composable () -> Unit) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(label, modifier = Modifier.weight(0.4f), fontWeight = FontWeight.Bold)
+                        Box(modifier = Modifier.weight(0.6f)) { content() }
+                    }
+                }
+
+                line("action") { Text(action.getActionName() + (if (actionIsBonusAction) " (BA)" else "")) }
+
+                if (bonusActions.isNotEmpty()) {
+                    line("BA") {
+                        val options = (listOf(none) + bonusActions.keys).map { Pair(it, Color.Black) }
+                        BasicTextMenu(bonusName, options, 140.dp, 180.dp) { bonusName = it }
+                    }
+                }
+
+                if (modifiers.isNotEmpty()) {
+                    line("modifier") {
+                        val options = (listOf(none) + modifiers.keys).map { Pair(it, Color.Black) }
+                        BasicTextMenu(modifierName, options, 140.dp, 180.dp) { modifierName = it }
+                    }
+                }
+
+                line("damage") { Text(Globals.getPercent(damage)) }
             }
         }
     }

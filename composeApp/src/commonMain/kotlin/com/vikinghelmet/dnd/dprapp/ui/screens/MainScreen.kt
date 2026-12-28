@@ -5,7 +5,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -57,6 +56,9 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
     //val fileOpener = LocalFileOpener.current
 
     var outputText  by remember { mutableStateOf("") }
+
+    // output is logged rather than shown on screen
+    LaunchedEffect(outputText) { if (outputText.isNotBlank()) println(outputText) }
 
     val uiState by viewModel.uiState.collectAsState()
 
@@ -246,29 +248,6 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
                         println("new proximity: $newValue")
                         viewModel.setProximity(newValue.toInt())
                     }
-//                }
-
-//                Row(modifier = Modifier.padding(top = 10.dp, bottom = 10.dp)) {
-                    Text(text = "Turns", modifier = Modifier.padding(start = 20.dp, end = 10.dp))
-
-                    NumericMenu(viewModel.getNumberOfTurns(), { turnCount ->
-                        viewModel.getNumberOfTurns().current = turnCount
-                        outputText = ""
-                    })
-                }
-
-                Row(modifier = Modifier.padding(bottom = 10.dp)) {
-                    Text(text = "Spacing", modifier = Modifier.padding(end = 20.dp))
-/*
-                    NumericMenu(NumericRange(5, 20, 5), { newNumTargets ->
-                        numTargets = newNumTargets
-                    }) */
-
-                    val spacingOptions = listOf("5","10","15","20").map { Pair(it, Color.Black )}
-                    BasicTextMenu("${targetSpacing}", spacingOptions, 40.dp, 90.dp) { newValue ->
-                        targetSpacing = newValue.toInt()
-                        println("new radius: $targetSpacing")
-                    }
 
                     Text(text = "Targets", modifier = Modifier.padding(start = 20.dp, end = 10.dp))
 
@@ -310,16 +289,15 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
                 }) { Text("B") }
 
                 Button(
-                    enabled = viewModel.isReadyForScenarioBuilder(),
+                    enabled = viewModel.isReadyForAttack() && !uiState.combatRunning,
                     modifier = Modifier.padding(top = 40.dp),
-                    onClick = { runScenarioBuilder() }
-                ) { Text("X") }
+                    onClick = { runCombat() }
+                ) { Text("C") }
 
                 Button(
-                    enabled = viewModel.isReadyForAttack() && !uiState.combatRunning,
                     modifier = Modifier.padding(top = 5.dp),
-                    onClick = { runCombat() }
-                ) { Text("Y") }
+                    onClick = { navHostController.navigate(ViewType.money.name) }
+                ) { Text("$") }
             }
         }
 
@@ -334,41 +312,15 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
             Spacer(Modifier.height(20.dp))
         }
 
-        Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
-
-            OutlinedTextField(
-                value = outputText,
-                onValueChange = { outputText = it },
-                readOnly = true,
-                singleLine = false,
-                //enabled = false,
-                minLines = 10,
-                maxLines = 10,
-//                modifier = Modifier.fillMaxWidth().height(100.dp) // Overriding defaults
-                modifier = Modifier.heightIn(100.dp) // Overriding defaults
-            )
-        }
-
-        // export button behavior may vary on mobile vs desktop
-        val csvUploadUrl = Secrets.getCsvUploadUrl()
-
-        if (viewModel.isReadyForExport() && (isShareCsvSupported() || csvUploadUrl != null))
-        {
+        // export to CSV: desktop app only (opens the CSV, or uploads it if a CSV upload URL is configured)
+        if (isDesktop() && viewModel.isReadyForExport() && !uiState.combatRunning) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button( onClick = {
-                    // exportCSV(csvUploadUrl)
-                    navHostController.navigate(ViewType.combat.name)
-                } ) {
+                Button(onClick = { exportCSV(Secrets.getCsvUploadUrl()) }) {
                     Text("Export")
                 }
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Button(onClick = { navHostController.navigate(ViewType.money.name) } )  {
-                Text("$")
-            }
-        }
     }
 }
 

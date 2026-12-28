@@ -28,6 +28,7 @@ import com.vikinghelmet.dnd.dpr.scenario.combat.CombatantWithStatus
 import com.vikinghelmet.dnd.dpr.scenario.combat.TargetSelectionStrategy
 import com.vikinghelmet.dnd.dpr.scenario.combat.results.CombatActionResult
 import com.vikinghelmet.dnd.dpr.scenario.combat.results.CombatActionResultField
+import com.vikinghelmet.dnd.dpr.util.Globals
 import com.vikinghelmet.dnd.dprapp.DprViewModel
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
@@ -128,6 +129,20 @@ private fun outcomeColor(combat: Combat?): Color {
     }
 }
 
+/**
+ * Team A death percentages over all battles (same figures as CombatCollection.getTeamADeathPercentages()):
+ * one row per number of team A deaths, 0 .. N-1, then "TPK" for all N dead.
+ */
+private fun deathPercentageRows(combats: List<Combat>): List<CombatRow> {
+    if (combats.isEmpty()) return emptyList()
+    val teamSize = combats.first().teamA.size
+    return (0..teamSize).map { deaths ->
+        val count = combats.count { c -> c.teamA.count { it.isDead() } == deaths }
+        val pct = 100f * count / combats.size
+        CombatRow(if (deaths == teamSize) "TPK" else "$deaths", "${Globals.getPercent(pct)}%", emptyList())
+    }
+}
+
 private fun maxTurn(combat: Combat?) = combat?.actionResultList?.maxOfOrNull { it.turnId } ?: 0
 
 /** Turn index of the final results page, shown after the last turn. */
@@ -216,10 +231,18 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
     var turnId by remember { mutableStateOf(0) }
     var selected by remember { mutableStateOf<List<CombatActionResult>?>(null) }
 
-    val combat = combats.getOrNull(battleIndex)
+    // pages: one per finished battle, plus (once all battles are done) a team A death percentages page;
+    // swiping past either end wraps around
+    val showSummary = !uiState.combatRunning && combats.isNotEmpty()
+    val pageCount = combats.size + (if (showSummary) 1 else 0)
+    val currentPageCount by rememberUpdatedState(pageCount)
+    val isSummary = showSummary && battleIndex == combats.size
+
+    val combat = if (isSummary) null else combats.getOrNull(battleIndex)
     val isFinal = combat != null && turnId == finalTurn(combat)
-    val rows = remember(combat, turnId) {
+    val rows = remember(combat, turnId, isSummary) {
         when {
+            isSummary -> deathPercentageRows(combats)
             combat == null -> emptyList()
             turnId == finalTurn(combat) -> finalRows(combat)
             else -> combatRows(combat, turnId)
@@ -259,15 +282,16 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
     // shared by swipe gestures and arrow keys
     fun changeBattle(delta: Int) {
         val list = currentCombats
-        if (selected != null || list.isEmpty()) return
-        battleIndex = (battleIndex + delta).coerceIn(0, list.size - 1)
-        turnId = turnId.coerceAtMost(finalTurn(list[battleIndex]))
+        val count = currentPageCount
+        if (selected != null || count == 0) return
+        battleIndex = (battleIndex + delta).mod(count)   // circular
+        list.getOrNull(battleIndex)?.let { turnId = turnId.coerceAtMost(finalTurn(it)) }
     }
 
     fun changeTurn(delta: Int) {
-        val list = currentCombats
-        if (selected != null || list.isEmpty()) return
-        turnId = (turnId + delta).coerceIn(0, finalTurn(list[battleIndex]))
+        val battle = currentCombats.getOrNull(battleIndex)   // null on the death percentages page: no turns
+        if (selected != null || battle == null) return
+        turnId = (turnId + delta).coerceIn(0, finalTurn(battle))
     }
 
     // desktop: arrow keys act like swipes in the same direction
@@ -344,16 +368,20 @@ fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                // "Battle 3 (12/30 done)": page-style battle number, then battles finished so far out of the total
-                val total = if (uiState.combatTotal > 0) uiState.combatTotal else combats.size
-                val battleLabel = if (combat == null) "-" else "${battleIndex + 1} (${combats.size}/$total done)"
-                Text("Battle $battleLabel", style = MaterialTheme.typography.labelLarge, color = Color.Black)
-                val turnLabel = if (isFinal) "Final results" else "Turn $turnId of ${maxTurn(combat)}"
-                Text(turnLabel, style = MaterialTheme.typography.labelLarge, color = Color.Black)
+                if (isSummary) {
+                    Text("team A death percentages", style = MaterialTheme.typography.labelLarge, color = Color.Black)
+                } else {
+                    // "Battle 3 (12/30 done)": page-style battle number, then battles finished so far out of the total
+                    val total = if (uiState.combatTotal > 0) uiState.combatTotal else combats.size
+                    val battleLabel = if (combat == null) "-" else "${battleIndex + 1} (${combats.size}/$total done)"
+                    Text("Battle $battleLabel", style = MaterialTheme.typography.labelLarge, color = Color.Black)
+                    val turnLabel = if (isFinal) "Final results" else "Turn $turnId of ${maxTurn(combat)}"
+                    Text(turnLabel, style = MaterialTheme.typography.labelLarge, color = Color.Black)
+                }
             }
 
-            if (combat == null) {
-                Text("No combat results. Run a combat simulation (Y) first.", modifier = Modifier.padding(16.dp))
+            if (combats.isEmpty()) {
+                Text("No combat results. Run a combat simulation (C) first.", modifier = Modifier.padding(16.dp))
             }
 
             Column(modifier = Modifier
