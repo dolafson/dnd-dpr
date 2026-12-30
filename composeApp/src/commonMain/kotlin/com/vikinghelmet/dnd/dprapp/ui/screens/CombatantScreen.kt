@@ -210,7 +210,10 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
             // do nothing
         }
         else if (combatant is EditablePlayerCharacter) {
-            CharacterView(viewModel, combatant as EditablePlayerCharacter)
+            // keyed by character: switching characters starts CharacterView fresh (spell list, ranges, popup)
+            key(combatant) {
+                CharacterView(viewModel, combatant as EditablePlayerCharacter)
+            }
         }
         else if (combatant is Monster) {
             MonsterView(combatant as Monster?)

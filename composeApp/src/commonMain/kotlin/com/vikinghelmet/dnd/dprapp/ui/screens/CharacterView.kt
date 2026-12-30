@@ -58,8 +58,9 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
 {
     var modifyCounter: Int by remember { mutableStateOf(0) }
 
-    val spellSelections = remember(modifyCounter, viewModel.getCharacterLevel()) {
-        (combatant as? EditablePlayerCharacter)?.getSpellSelectionsBySpellLevel(viewModel.getCharacterLevel().current) ?: emptyMap()
+    // spells planned up to this character's level (the Level menu below changes it and bumps modifyCounter)
+    val spellSelections = remember(combatant, modifyCounter) {
+        (combatant as? EditablePlayerCharacter)?.let { it.getSpellSelectionsBySpellLevel(it.getLevel()) } ?: emptyMap()
     }
 
     val character = combatant as EditablePlayerCharacter
@@ -79,13 +80,13 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
 
     // same Proximity menu as MainScreen (shared via the view model); ranges come from this character's actions
     var proximity by remember { mutableStateOf(viewModel.getProximity()) }
-    val rangeOptions = remember(modifyCounter) {
+    val rangeOptions = remember(character, modifyCounter) {
         character.getActionsAvailable().getRanges().sorted().map { Pair("$it", Color.Black) }
     }
 
     // spells and weapons usable as the main action at the current proximity, by the simulator's own rules
     // (ActionsAvailable.getPrimaryAction); bonus-action-only spells are not highlighted (they appear in the popup's BA menu)
-    val inRange: Map<String, Action> = remember(modifyCounter, proximity) {
+    val inRange: Map<String, Action> = remember(character, modifyCounter, proximity) {
         character.getActionsAvailable().getPrimaryAction(proximity).associateBy { it.getActionName() }
     }
     fun rangeColor(name: String) = if (name in inRange) Color.Blue else Color.Unspecified
