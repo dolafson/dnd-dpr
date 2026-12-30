@@ -65,6 +65,18 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
     val character = combatant as EditablePlayerCharacter
     val subclass = character.getSubclassName()
 
+    // no OK button: save the character's editable fields (e.g. level) when this view goes away -
+    // navigating back or to PlanningScreen, or switching to another character
+    DisposableEffect(character) {
+        onDispose {
+            // only if its file still exists: Del removes the file and then this view, and must not re-create it
+            if (dprFiles.getEditableFields(character.editableFields.name) != null) {
+                println("saving character to local file: ${character.editableFields.name}")
+                dprFiles.saveEditableCharacter(character.editableFields)
+            }
+        }
+    }
+
     // same Proximity menu as MainScreen (shared via the view model); ranges come from this character's actions
     var proximity by remember { mutableStateOf(viewModel.getProximity()) }
     val rangeOptions = remember(modifyCounter) {

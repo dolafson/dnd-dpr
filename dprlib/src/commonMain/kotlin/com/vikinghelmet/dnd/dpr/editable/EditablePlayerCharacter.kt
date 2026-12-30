@@ -34,7 +34,7 @@ data class EditablePlayerCharacter (
     }
 
     override fun getLevel(): Int {
-        return editableFields.level
+        return if (editableFields.level > 0) editableFields.level else 1
     }
 
     override fun getName(): String {

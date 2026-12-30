@@ -60,7 +60,8 @@ open class PlayerCharacter(
     override fun getConditionImmunities(): List<Condition> = emptyList()
 
     open fun getLevel(): Int {
-        return characterData.classes.first().level
+        val level = characterData.classes.first().level
+        return if (level > 0) level else 1
     }
 
     // ----------------------------------------------------------------------------------------

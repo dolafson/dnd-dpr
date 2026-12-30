@@ -145,14 +145,6 @@ fun MoneyScreen(navHostController: NavHostController)
             }
         }
 
-        Spacer(Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            Button( onClick = { navHostController.popBackStack() }) { Text("OK") }
-        }
     }
     }
 }

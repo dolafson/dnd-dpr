@@ -238,18 +238,7 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
                 }
 
                 Row(modifier = Modifier.padding(top = 20.dp, bottom = 10.dp)) {
-                    Text(text = "Range", modifier = Modifier.padding(end = 10.dp))
-
-                    val teamA = viewModel.getCombatant(true)
-                    val ranges = if (teamA is Combatant) teamA.getActionsAvailable().getRanges() else emptyList()
-                    val options = ranges.sorted().map { Pair("$it", Color.Black) }
-
-                    BasicTextMenu("${viewModel.getProximity()}", options, 40.dp, 90.dp) { newValue ->
-                        println("new proximity: $newValue")
-                        viewModel.setProximity(newValue.toInt())
-                    }
-
-                    Text(text = "Targets", modifier = Modifier.padding(start = 20.dp, end = 10.dp))
+                    Text(text = "Targets", modifier = Modifier.padding(end = 10.dp))
 
                     NumericMenu(NumericRange(1, 10, numTargets), { newNumTargets ->
                         numTargets = newNumTargets
