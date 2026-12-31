@@ -67,6 +67,10 @@ class DprFiles(val appDataDir: String)
     fun getAttackCSVLocalUrl(): String {
         return "file://$appDataDir/${exportDir}/attack.csv"
     }
+    fun deleteParty(name: String) {
+        delete(partyDir +"/"+name)
+    }
+
     fun deleteEditableCharacter(name: String) {
         delete(characterEditableDir +"/"+name)
     }

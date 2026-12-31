@@ -45,7 +45,9 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
 
     // character to show: coming back from PlanningScreen -> the character last viewed here (the one sent to Plan);
     // otherwise (app start for team A, or CombatStartScreen's View for team B) -> that team's selected combatant
+    // coming back from PartyScreen after tapping a member -> that member
     fun initialCombatant() =
+        viewModel.combatantToShow ?:
         (if (returningFromPlan) viewModel.getCurrentCharacter() else null) ?: viewModel.getCombatant(onTeamA)
 
     var combatant by remember { mutableStateOf(initialCombatant()) }
@@ -63,6 +65,13 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
 
         returningFromPlan = false
         textFieldState.setTextAndPlaceCursorAtEnd(combatant?.toString() ?: "")
+
+        // a party member tapped on PartyScreen: select it (makes it this team's selection, as the menu does)
+        viewModel.combatantToShow?.let { member ->
+            viewModel.combatantToShow = null
+            viewModel.setCombatant(member, onTeamA)
+            saveSettings(viewModel)
+        }
     }
 
     // team A's screen is the app's first screen, shown before ScreenNavigator has loaded the saved settings
@@ -89,6 +98,27 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
         if (selected != null) {
             viewModel.setCombatant(selected, onTeamA)
             saveSettings(viewModel)
+        }
+    }
+
+    // delete the displayed player character (Del button, or "delete" + Enter in the menu)
+    fun deleteCurrent() {
+        val character = combatant as? EditablePlayerCharacter ?: return
+        if (character == viewModel.getCombatant(onTeamA)) {
+            viewModel.setCombatant(null, onTeamA)
+        }
+        dprFiles.deleteEditableCharacter(character.getName())
+        options.remove(character)
+        combatant = null
+        textFieldState.setTextAndPlaceCursorAtEnd("")
+    }
+
+    // a party chosen in the menu: select it, then show it on PartyScreen
+    fun selectFromMenu(selected: CombatantMenuItem?) {
+        select(selected)
+        if (selected is Party) {
+            viewModel.partyToShow = selected.partyName
+            navHostController.navigate(ViewType.party.name)
         }
     }
 
@@ -182,63 +212,58 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
     ) {
         // Enter / Done: text that looks like a URL, ID or file path loads it (character or party);
         // anything else keeps the default behaviour (select the partial / exact match)
+        // "delete" + Enter/Done: delete the displayed player character, same as the Del button
         CombatantMenu(textFieldState, false, getCombatants(), onEnter = { text ->
+            if (text.trim().equals("delete", ignoreCase = true)) {
+                if (combatant is EditablePlayerCharacter) deleteCurrent()
+                else textFieldState.setTextAndPlaceCursorAtEnd(combatant?.toString() ?: "")  // nothing to delete
+                return@CombatantMenu true
+            }
             val load = isUrlOrID(text) || text.contains("/")   // same test addCharacter uses for loading
             if (load) addCharacter(text)
             load
         }) { selected ->
-            select(selected)
+            selectFromMenu(selected)
             textFieldState.setTextAndPlaceCursorAtEnd(selected?.toString() ?: "")
         }
 
         // buttons only for a player character (not for a monster, a party, or nothing selected)
+        // (adding is done from the menu: Enter on a URL, ID or file path; deleting: "delete" + Enter)
         if (combatant is EditablePlayerCharacter) {
-            // top row: Del, Plan, $  (adding is done from the menu: Enter on a URL, ID or file path)
-            Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
-
-                Button(
-                    onClick = {
-                        val name = textFieldState.text.toString()
-                        if (combatant == viewModel.getCombatant(onTeamA)) {
-                            viewModel.setCombatant(null, onTeamA)
+            // the column is as wide as the top row, so the second row's Combat button can be centred under it
+            Column(modifier = Modifier.padding(start = 20.dp, top = 10.dp).width(IntrinsicSize.Max)) {
+                // top row: Plan, Party, $
+                Row {
+                    Button(
+                        onClick = {
+                            viewModel.setCurrentCharacter(combatant as EditablePlayerCharacter?)
+                            returningFromPlan = true
+                            navHostController.navigate(ViewType.plan.name)
                         }
-                        dprFiles.deleteEditableCharacter(name)
-                        options.remove(combatant!!)
-                        combatant = null
-                        textFieldState.setTextAndPlaceCursorAtEnd("")
-                    }
-                ) { Text("Del") }
+                    ) { Text("Plan", maxLines = 1, softWrap = false) }
 
-                Button(
-                    modifier = Modifier.padding(start = 20.dp),
-                    onClick = {
-                        viewModel.setCurrentCharacter(combatant as EditablePlayerCharacter?)
-                        returningFromPlan = true
-                        navHostController.navigate(ViewType.plan.name)
-                    }
-                ) { Text("Plan") }
+                    Button(
+                        modifier = Modifier.padding(start = 20.dp),
+                        onClick = { navHostController.navigate(ViewType.party.name) }
+                    ) { Text("Party", maxLines = 1, softWrap = false) }
 
-                Button(
-                    modifier = Modifier.padding(start = 20.dp),
-                    onClick = { navHostController.navigate(ViewType.money.name) }
-                ) { Text("$") }
-            }
+                    Button(
+                        modifier = Modifier.padding(start = 20.dp),
+                        onClick = { navHostController.navigate(ViewType.money.name) }
+                    ) { Text("$", maxLines = 1, softWrap = false) }
+                }
 
-            // second row: Party, Combat (indented 20dp more than the top row)
-            Row(modifier = Modifier.padding(start = 40.dp, top = 10.dp)) {
-                Button(
-                    onClick = { println("Party: not implemented yet") }   // TODO: placeholder
-                ) { Text("Party") }
-
-                Button(
-                    modifier = Modifier.padding(start = 20.dp),
-                    onClick = {
-                        // for now, Combat = CombatStartScreen: go back to it if it is already on the back stack, else open it
-                        if (!navHostController.popBackStack(ViewType.combatStart.name, inclusive = false)) {
-                            navHostController.navigate(ViewType.combatStart.name)
+                // second row: Combat, centred under the top row
+                Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
+                    Button(
+                        onClick = {
+                            // for now, Combat = CombatStartScreen: go back to it if it is already on the back stack, else open it
+                            if (!navHostController.popBackStack(ViewType.combatStart.name, inclusive = false)) {
+                                navHostController.navigate(ViewType.combatStart.name)
+                            }
                         }
-                    }
-                ) { Text("Combat") }
+                    ) { Text("Combat", maxLines = 1, softWrap = false) }
+                }
             }
         }
 

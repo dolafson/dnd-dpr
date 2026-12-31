@@ -27,6 +27,7 @@ import dev.shivathapaa.logger.api.LoggerFactory
  */
 fun CombatantMenu(textFieldState: TextFieldState, fillMaxWidth: Boolean, options: List<CombatantMenuItem>,
                   onEnter: ((String) -> Boolean)? = null,
+                  label: String = "Select Combatant",
                   onMenuItemSelected: (CombatantMenuItem?) -> Unit) {
     val logger = LoggerFactory.get("com.vikinghelmet.dnd.dprapp.ui.widgets.CombatantMenu")
 
@@ -72,7 +73,7 @@ fun CombatantMenu(textFieldState: TextFieldState, fillMaxWidth: Boolean, options
         TextField(
             state = textFieldState,
             lineLimits = TextFieldLineLimits.SingleLine,
-            label = { Text("Select Combatant") },
+            label = { Text(label) },
             readOnly = false,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded,
                 modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.SecondaryEditable))

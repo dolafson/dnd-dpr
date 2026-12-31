@@ -19,6 +19,13 @@ data class Party(
         localList.add(character.getName())
     }
 
+    fun remove(name: String) {
+        characterList.removeAll { it.getName() == name }
+        localList.remove(name)
+    }
+
+    fun contains(name: String) = localList.contains(name)
+
     override fun getName() = partyName
     override fun toString() = partyName
 }

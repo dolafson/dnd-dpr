@@ -6,5 +6,6 @@ enum class ViewType {
     teamB,
     money,
     plan,
+    party,
     combatResult
 }

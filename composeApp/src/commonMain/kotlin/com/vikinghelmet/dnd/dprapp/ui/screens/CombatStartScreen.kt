@@ -278,17 +278,6 @@ fun CombatStartScreen(viewModel: DprViewModel, navHostController: NavHostControl
             }
         }
 
-        if (loading || uiState.combatRunning) {
-            Spacer(Modifier.height(20.dp))
-
-            LinearProgressIndicator(
-                progress = { if (uiState.combatRunning) uiState.combatProgress else currentProgress },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(Modifier.height(20.dp))
-        }
-
         // export to CSV: desktop app only (opens the CSV, or uploads it if a CSV upload URL is configured)
         if (isDesktop() && viewModel.isReadyForExport() && !uiState.combatRunning) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

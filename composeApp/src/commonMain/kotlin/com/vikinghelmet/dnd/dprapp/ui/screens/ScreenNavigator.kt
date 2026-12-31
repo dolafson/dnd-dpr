@@ -93,6 +93,9 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
             composable(route = ViewType.money.name) {
                 MoneyScreen(navController)
             }
+            composable(route = ViewType.party.name) {
+                PartyScreen(viewModel, navController)
+            }
             composable(route = ViewType.plan.name) {
                 PlanningScreen(viewModel, navController)
             }

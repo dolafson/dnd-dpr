@@ -38,6 +38,10 @@ class DprViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(DprUiState())
     val uiState: StateFlow<DprUiState> = _uiState.asStateFlow()
 
+    // hand-offs between CombatantScreen and PartyScreen (read once by the screen being opened / returned to)
+    var partyToShow: String? = null                       // CombatantScreen -> PartyScreen: party to select
+    var combatantToShow: CombatantMenuItem? = null        // PartyScreen -> CombatantScreen: character to select
+
     fun getProximity(): Int = _uiState.value.proximity
     fun getNumberOfTurns(): NumericRange = _uiState.value.numberOfTurns
 
