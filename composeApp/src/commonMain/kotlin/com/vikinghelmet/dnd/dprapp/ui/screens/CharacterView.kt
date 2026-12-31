@@ -78,7 +78,7 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
         }
     }
 
-    // same Proximity menu as MainScreen (shared via the view model); ranges come from this character's actions
+    // same Proximity menu as CombatStartScreen (shared via the view model); ranges come from this character's actions
     var proximity by remember { mutableStateOf(viewModel.getProximity()) }
     val rangeOptions = remember(character, modifyCounter) {
         character.getActionsAvailable().getRanges().sorted().map { Pair("$it", Color.Black) }
@@ -242,7 +242,7 @@ private fun damageText(damageList: List<Damage>): String =
 /**
  * Popup (inset 100dp top/bottom, 50dp left/right) with an action's damage for one use, from ScenarioCalculator, optionally combined with a bonus
  * action available at the current proximity (BA spells; for a Light weapon, an off-hand Light weapon attack).
- * Target: team B from MainScreen (first member of a party), or a Goblin if none is selected.
+ * Target: team B from CombatStartScreen (first member of a party), or a Goblin if none is selected.
  * Tapping outside the popup closes it.
  */
 @Composable

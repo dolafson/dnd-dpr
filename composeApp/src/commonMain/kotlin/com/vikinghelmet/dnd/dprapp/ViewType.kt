@@ -1,10 +1,10 @@
 package com.vikinghelmet.dnd.dprapp
 
 enum class ViewType {
-    main,
+    combatStart,
     teamA,
     teamB,
     money,
     plan,
-    combat
+    combatResult
 }

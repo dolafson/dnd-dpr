@@ -225,7 +225,7 @@ private fun fieldPairs(result: CombatActionResult, field: CombatActionResultFiel
     }
 
 @Composable
-fun CombatScreen(viewModel: DprViewModel, navHostController: NavHostController)
+fun CombatResultScreen(viewModel: DprViewModel, navHostController: NavHostController)
 {
     // battles are added as they finish (the loop may still be running); completion order keeps indices stable
     val uiState by viewModel.uiState.collectAsState()

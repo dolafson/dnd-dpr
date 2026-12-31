@@ -99,7 +99,7 @@ class DprViewModel : ViewModel() {
     fun isCombatRunning() = _uiState.value.combatRunning
 
     /**
-     * Run the combat simulations in the view model's scope, so they keep running after navigating to CombatScreen.
+     * Run the combat simulations in the view model's scope, so they keep running after navigating to CombatResultScreen.
      * combatList grows (in completion order) as each battle finishes; onFirstBattle is called after the first one.
      */
     fun runCombatLoop(loop: CombatCollection, numSimulations: Int, onFirstBattle: () -> Unit) {

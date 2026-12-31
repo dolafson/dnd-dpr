@@ -1,5 +1,6 @@
 package com.vikinghelmet.dnd.dprapp.ui.screens
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -37,7 +38,7 @@ fun getCombatants() = dprFiles.getPartyList() + dprFiles.getEditableCharacterLis
 
 @Composable
 //@Preview
-fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
+fun CombatStartScreen(viewModel: DprViewModel, navHostController: NavHostController)
 {
     var numTargets by remember { mutableStateOf(1) }
     var targetSpacing by remember { mutableStateOf(5) }
@@ -49,7 +50,6 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope() // Create a coroutine scope
 
-    val teamATextFieldState = rememberTextFieldState()
     val teamBTextFieldState = rememberTextFieldState()
 
     val uriHandler = LocalUriHandler.current
@@ -69,11 +69,6 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
 
     LaunchedEffect(Unit) {
         Log.w("Main Screen Launched")
-
-        if (viewModel.getCombatant(true) != null) {
-            //teamATextFieldState.setTextAndPlaceCursorAtEnd(viewModel.getCurrentCharacter()!!.getName())
-            teamATextFieldState.setTextAndPlaceCursorAtEnd(viewModel.getCombatant(true)!!.toString())
-        }
 
         if (viewModel.getCombatant(false) != null) {
             teamBTextFieldState.setTextAndPlaceCursorAtEnd(viewModel.getCombatant(false)!!.toString())
@@ -163,10 +158,10 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
 
         outputText = "Starting combat loop\n"
 
-        // runs in the view model (survives navigation); show CombatScreen as soon as the first battle is done
+        // runs in the view model (survives navigation); show CombatResultScreen as soon as the first battle is done
         viewModel.runCombatLoop(loop, numSimulations) {
-            if (navHostController.currentDestination?.route == ViewType.main.name) {
-                navHostController.navigate(ViewType.combat.name)
+            if (navHostController.currentDestination?.route == ViewType.combatStart.name) {
+                navHostController.navigate(ViewType.combatResult.name)
             }
         }
     }
@@ -219,23 +214,35 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
     }
 
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp))
+    // single or double tap on the background (not on a menu or button): go to team A's CombatantScreen,
+    // back to it if it is on the back stack (it is the app's start screen), else open it
+    fun showTeamA() {
+        if (!navHostController.popBackStack(ViewType.teamA.name, inclusive = false)) {
+            navHostController.navigate(ViewType.teamA.name)
+        }
+    }
+
+    Column(modifier = Modifier
+        .fillMaxSize()
+        .combinedClickable(onClick = { showTeamA() }, onDoubleClick = { showTeamA() })
+        .padding(16.dp))
     {
         Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
 
             Column() {
-                CombatantMenu(teamATextFieldState, false, getCombatants()) { selectedCombatant ->
-                    viewModel.setCombatant(selectedCombatant, true) // TODO: fix hard-coding ?
-                    teamATextFieldState.setTextAndPlaceCursorAtEnd(selectedCombatant?.toString() ?: "")
-                }
-
-                Row(modifier = Modifier.padding(top = 20.dp, bottom = 10.dp)) {
-                }
-
                 CombatantMenu(teamBTextFieldState, false, getCombatants()) { selectedCombatant ->
                     viewModel.setCombatant(selectedCombatant, false) // TODO: fix hard-coding ?
                     teamBTextFieldState.setTextAndPlaceCursorAtEnd(selectedCombatant?.toString() ?: "")
                 }
+
+                // View: below the team B menu
+                Button(
+                    modifier = Modifier.padding(top = 10.dp).widthIn(min = 100.dp),
+                    onClick = {
+                        println("CombatStart: show view -> team B")
+                        navHostController.navigate(ViewType.teamB.name)
+                    }
+                ) { Text("View", maxLines = 1, softWrap = false) }
 
                 Row(modifier = Modifier.padding(top = 20.dp, bottom = 10.dp)) {
                     Text(text = "Targets", modifier = Modifier.padding(end = 10.dp))
@@ -262,31 +269,12 @@ fun MainScreen(viewModel: DprViewModel, navHostController: NavHostController)
                     })
                 }
 
-            }
-
-            Column() {
-                Button(onClick = {
-                    println("Main: show view -> character")
-                    navHostController.navigate(ViewType.teamA.name)
-                }) { Text("A") }
-
-                Box(modifier = Modifier.height(60.dp)) {}
-
-                Button(onClick = {
-                    println("Main: show view -> monster")
-                    navHostController.navigate(ViewType.teamB.name)
-                }) { Text("B") }
-
+                // Start: below the other menus
                 Button(
                     enabled = viewModel.isReadyForAttack() && !uiState.combatRunning,
-                    modifier = Modifier.padding(top = 40.dp),
+                    modifier = Modifier.padding(top = 10.dp).widthIn(min = 100.dp),
                     onClick = { runCombat() }
-                ) { Text("C") }
-
-                Button(
-                    modifier = Modifier.padding(top = 5.dp),
-                    onClick = { navHostController.navigate(ViewType.money.name) }
-                ) { Text("$") }
+                ) { Text("Start", maxLines = 1, softWrap = false) }
             }
         }
 

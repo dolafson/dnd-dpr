@@ -44,7 +44,7 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
     var returningFromPlan by rememberSaveable { mutableStateOf(false) }
 
     // character to show: coming back from PlanningScreen -> the character last viewed here (the one sent to Plan);
-    // otherwise (opened from MainScreen A or B) -> that team's selected combatant
+    // otherwise (app start for team A, or CombatStartScreen's View for team B) -> that team's selected combatant
     fun initialCombatant() =
         (if (returningFromPlan) viewModel.getCurrentCharacter() else null) ?: viewModel.getCombatant(onTeamA)
 
@@ -63,6 +63,24 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
 
         returningFromPlan = false
         textFieldState.setTextAndPlaceCursorAtEnd(combatant?.toString() ?: "")
+    }
+
+    // team A's screen is the app's first screen, shown before ScreenNavigator has loaded the saved settings
+    // (and the character files): when the team's combatant arrives, show it if nothing is shown yet
+    val uiState by viewModel.uiState.collectAsState()
+    val teamCombatant = if (onTeamA) uiState.combatantA else uiState.combatantB
+    LaunchedEffect(teamCombatant) {
+        if (combatant == null && teamCombatant != null) {
+            combatant = teamCombatant
+            textFieldState.setTextAndPlaceCursorAtEnd(teamCombatant.toString())
+        }
+        options.clear()
+        options.addAll(getCombatants())
+    }
+
+    // back (double tap), unless this is the first screen (nothing to go back to)
+    fun goBack() {
+        if (navHostController.previousBackStackEntry != null) navHostController.popBackStack()
     }
 
     // no OK button: choosing a character (or monster/party) makes it this team's selection right away
@@ -160,44 +178,68 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
             .padding(20.dp)
             .safeContentPadding()
             .fillMaxSize()
-            .combinedClickable(onClick = {}, onDoubleClick =  { navHostController.popBackStack() })
+            .combinedClickable(onClick = {}, onDoubleClick =  { goBack() })
     ) {
-        CombatantMenu(textFieldState, false, getCombatants()) { selected ->
+        // Enter / Done: text that looks like a URL, ID or file path loads it (character or party);
+        // anything else keeps the default behaviour (select the partial / exact match)
+        CombatantMenu(textFieldState, false, getCombatants(), onEnter = { text ->
+            val load = isUrlOrID(text) || text.contains("/")   // same test addCharacter uses for loading
+            if (load) addCharacter(text)
+            load
+        }) { selected ->
             select(selected)
             textFieldState.setTextAndPlaceCursorAtEnd(selected?.toString() ?: "")
         }
 
-        Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
+        // buttons only for a player character (not for a monster, a party, or nothing selected)
+        if (combatant is EditablePlayerCharacter) {
+            // top row: Del, Plan, $  (adding is done from the menu: Enter on a URL, ID or file path)
+            Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
 
-            Button(
-                enabled = textFieldState.text.isNotBlank() && !options.any {it.toString() == textFieldState.text },
-                onClick = { addCharacter(textFieldState.text.toString()) }
-            ) { Text("Add") }
-
-            Button(
-                modifier = Modifier.padding(start = 20.dp),
-                enabled = (combatant != null && combatant is EditablePlayerCharacter), //isCharacterInList(textFieldState, options),
-                onClick = {
-                    viewModel.setCurrentCharacter(combatant as EditablePlayerCharacter?)
-                    returningFromPlan = true
-                    navHostController.navigate(ViewType.plan.name)
-                }
-            ) { Text("Plan") }
-
-            Button(
-                modifier = Modifier.padding(start = 20.dp),
-                enabled = (combatant != null && combatant is EditablePlayerCharacter), //isCharacterInList(textFieldState, options),
-                onClick = {
-                    val name = textFieldState.text.toString()
-                    if (combatant == viewModel.getCombatant(onTeamA)) {
-                        viewModel.setCombatant(null, onTeamA)
+                Button(
+                    onClick = {
+                        val name = textFieldState.text.toString()
+                        if (combatant == viewModel.getCombatant(onTeamA)) {
+                            viewModel.setCombatant(null, onTeamA)
+                        }
+                        dprFiles.deleteEditableCharacter(name)
+                        options.remove(combatant!!)
+                        combatant = null
+                        textFieldState.setTextAndPlaceCursorAtEnd("")
                     }
-                    dprFiles.deleteEditableCharacter(name)
-                    options.remove(combatant!!)
-                    combatant = null
-                    textFieldState.setTextAndPlaceCursorAtEnd("")
-                }
-            ) { Text("Del") }
+                ) { Text("Del") }
+
+                Button(
+                    modifier = Modifier.padding(start = 20.dp),
+                    onClick = {
+                        viewModel.setCurrentCharacter(combatant as EditablePlayerCharacter?)
+                        returningFromPlan = true
+                        navHostController.navigate(ViewType.plan.name)
+                    }
+                ) { Text("Plan") }
+
+                Button(
+                    modifier = Modifier.padding(start = 20.dp),
+                    onClick = { navHostController.navigate(ViewType.money.name) }
+                ) { Text("$") }
+            }
+
+            // second row: Party, Combat (indented 20dp more than the top row)
+            Row(modifier = Modifier.padding(start = 40.dp, top = 10.dp)) {
+                Button(
+                    onClick = { println("Party: not implemented yet") }   // TODO: placeholder
+                ) { Text("Party") }
+
+                Button(
+                    modifier = Modifier.padding(start = 20.dp),
+                    onClick = {
+                        // for now, Combat = CombatStartScreen: go back to it if it is already on the back stack, else open it
+                        if (!navHostController.popBackStack(ViewType.combatStart.name, inclusive = false)) {
+                            navHostController.navigate(ViewType.combatStart.name)
+                        }
+                    }
+                ) { Text("Combat") }
+            }
         }
 
         if (loading) {

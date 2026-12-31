@@ -21,7 +21,13 @@ import dev.shivathapaa.logger.api.LoggerFactory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CombatantMenu(textFieldState: TextFieldState, fillMaxWidth: Boolean, options: List<CombatantMenuItem>, onMenuItemSelected: (CombatantMenuItem?) -> Unit) {
+/**
+ * @param onEnter optional Enter/Done handler, given the current text; return true if it handled the key,
+ *                false to fall back to the default (select the matching option)
+ */
+fun CombatantMenu(textFieldState: TextFieldState, fillMaxWidth: Boolean, options: List<CombatantMenuItem>,
+                  onEnter: ((String) -> Boolean)? = null,
+                  onMenuItemSelected: (CombatantMenuItem?) -> Unit) {
     val logger = LoggerFactory.get("com.vikinghelmet.dnd.dprapp.ui.widgets.CombatantMenu")
 
     //val options = dprFiles.getEditableCharacterList() + Globals.monsters
@@ -39,6 +45,9 @@ fun CombatantMenu(textFieldState: TextFieldState, fillMaxWidth: Boolean, options
             Globals.initLogger(LogLevel.DEBUG)
             logger.info { "debug logging enabled" }
             textFieldState.setTextAndPlaceCursorAtEnd("")
+        }
+        else if (onEnter?.invoke(textFieldState.text.toString()) == true) {
+            expanded = false
         }
         else {
             val currentText = textFieldState.text.toString()

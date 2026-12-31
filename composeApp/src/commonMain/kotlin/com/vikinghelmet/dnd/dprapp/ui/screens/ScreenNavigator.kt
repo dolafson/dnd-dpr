@@ -72,16 +72,16 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
             val uiState by viewModel.uiState.collectAsState()
             val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
-            // CombatScreen needs a bounded height (full-screen gestures, inset popup), so it is not wrapped in a vertical scroll
-            val scrollModifier = if (currentRoute == ViewType.combat.name) Modifier else Modifier.verticalScroll(rememberScrollState())
+            // CombatResultScreen needs a bounded height (full-screen gestures, inset popup), so it is not wrapped in a vertical scroll
+            val scrollModifier = if (currentRoute == ViewType.combatResult.name) Modifier else Modifier.verticalScroll(rememberScrollState())
 
         NavHost(
             navController = navController,
-            startDestination = ViewType.main.name,
+            startDestination = ViewType.teamA.name,   // the app opens on team A's CombatantScreen
             modifier = Modifier.fillMaxSize().then(scrollModifier).padding(innerPadding)
         ) {
-            composable(route = ViewType.main.name) {
-                MainScreen(viewModel, navController)
+            composable(route = ViewType.combatStart.name) {
+                CombatStartScreen(viewModel, navController)
             }
             composable(route = ViewType.teamA.name) {
                 // CharacterScreen(viewModel, navController)
@@ -96,8 +96,8 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
             composable(route = ViewType.plan.name) {
                 PlanningScreen(viewModel, navController)
             }
-            composable(route = ViewType.combat.name) {
-                CombatScreen(viewModel, navController)
+            composable(route = ViewType.combatResult.name) {
+                CombatResultScreen(viewModel, navController)
             }
         }
     }
