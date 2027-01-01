@@ -47,6 +47,7 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
         Globals.addSubclassSpellsPrepared(Res.readBytes("files/subclass.spellprep.json").decodeToString())
 
         Globals.addMonsters(Res.readBytes("files/monsters.json").decodeToString())
+        Globals.addClassTemplates(Res.readBytes("files/classes.json").decodeToString())
 
         try { // it's ok if this file is missing ...
             Secrets.setProperties(Res.readBytes("files/secret.properties").decodeToString())
@@ -92,6 +93,9 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
             }
             composable(route = ViewType.money.name) {
                 MoneyScreen(navController)
+            }
+            composable(route = ViewType.newCharacter.name) {
+                NewCharacterScreen(viewModel, navController)
             }
             composable(route = ViewType.party.name) {
                 PartyScreen(viewModel, navController)

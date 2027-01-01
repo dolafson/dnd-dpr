@@ -78,7 +78,7 @@ fun PlanningScreen(viewModel: DprViewModel,
             for (s in p.spellsToAdd) {
                 Row(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
                     Column {
-                        Text("L${s.spellLevel} Spell", modifier = Modifier.padding(end = 10.dp))
+                        Text(if (s.spellLevel == 0) "Cantrip" else "L${s.spellLevel} Spell", modifier = Modifier.padding(end = 10.dp))
                     }
                     Column (modifier = Modifier.padding(start = 20.dp)) {
                         BasicTextMenu(s.selectedSpell, s.options, 200.dp, 200.dp) {

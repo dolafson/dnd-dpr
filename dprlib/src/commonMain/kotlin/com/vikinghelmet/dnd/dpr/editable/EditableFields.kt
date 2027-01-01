@@ -40,7 +40,7 @@ data class EditableFields (
         val asiFeatIterator = playerCharacter.getFeatAddedList().filter { it.isASI() }.mapNotNull { it.getFeat() }.iterator()
 
         val spellLevelMap = mutableMapOf<Int,Iterator<Spell>>()
-        for (spellLevel in Constants.SPELL_LEVELS) {
+        for (spellLevel in 0..Constants.SPELL_LEVELS.last) {   // 0 = cantrips
             // we want to populate the plan with spells, but not the always prepared ones
             spellLevelMap[spellLevel] = playerCharacter.getPreparedSpells().filter {
                 !it.alwaysPrepared && !it.isRitual() && it.properties.Level == spellLevel
@@ -68,6 +68,12 @@ data class EditableFields (
 
             val newSlots = playerCharacter.getSpellSlotsGainedAtCharacterLevel(tmpLevel)
             val spells = mutableListOf<String>()
+
+            // cantrips learned at this level
+            repeat (playerCharacter.getCantripsGainedAtCharacterLevel(tmpLevel)) {
+                val iter = spellLevelMap[0]!!
+                spells.add (if (iter.hasNext()) iter.next().name else "")
+            }
 
             for (id in newSlots.indices) repeat (newSlots[id]) {
                 val spellLevel = id + 1

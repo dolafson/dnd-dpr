@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -212,7 +213,7 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
     ) {
         // Enter / Done: text that looks like a URL, ID or file path loads it (character or party);
         // anything else keeps the default behaviour (select the partial / exact match)
-        // "delete" + Enter/Done: delete the displayed player character, same as the Del button
+        // "delete" + Enter/Done: delete the displayed player character, same as the "-" button
         CombatantMenu(textFieldState, false, getCombatants(), onEnter = { text ->
             if (text.trim().equals("delete", ignoreCase = true)) {
                 if (combatant is EditablePlayerCharacter) deleteCurrent()
@@ -227,14 +228,25 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
             textFieldState.setTextAndPlaceCursorAtEnd(selected?.toString() ?: "")
         }
 
-        // buttons only for a player character (not for a monster, a party, or nothing selected)
-        // (adding is done from the menu: Enter on a URL, ID or file path; deleting: "delete" + Enter)
-        if (combatant is EditablePlayerCharacter) {
-            // the column is as wide as the top row, so the second row's Combat button can be centred under it
-            Column(modifier = Modifier.padding(start = 20.dp, top = 10.dp).width(IntrinsicSize.Max)) {
-                // top row: Plan, Party, $
-                Row {
+        // buttons: "+" (new character) always; the rest only for a player character (not a monster or party)
+        // (deleting is also possible from the menu: "delete" + Enter)
+        val isPlayer = combatant is EditablePlayerCharacter
+        // the column is as wide as the top row, so the second row can be centred under it
+        Column(modifier = Modifier.padding(start = 20.dp, top = 10.dp).width(IntrinsicSize.Max)) {
+            // top row: +, -, Plan, $
+            Row {
+                Button(
+                    onClick = { navHostController.navigate(ViewType.newCharacter.name) }
+                ) { Text("+", maxLines = 1, softWrap = false) }
+
+                if (isPlayer) {
                     Button(
+                        modifier = Modifier.padding(start = 20.dp),
+                        onClick = { deleteCurrent() }
+                    ) { Text("-", maxLines = 1, softWrap = false) }
+
+                    Button(
+                        modifier = Modifier.padding(start = 20.dp),
                         onClick = {
                             viewModel.setCurrentCharacter(combatant as EditablePlayerCharacter?)
                             returningFromPlan = true
@@ -244,18 +256,20 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
 
                     Button(
                         modifier = Modifier.padding(start = 20.dp),
+                        onClick = { navHostController.navigate(ViewType.money.name) }
+                    ) { Text("$", maxLines = 1, softWrap = false) }
+                }
+            }
+
+            // second row: Party, Combat, centred under the top row
+            if (isPlayer) {
+                Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
+                    Button(
                         onClick = { navHostController.navigate(ViewType.party.name) }
                     ) { Text("Party", maxLines = 1, softWrap = false) }
 
                     Button(
                         modifier = Modifier.padding(start = 20.dp),
-                        onClick = { navHostController.navigate(ViewType.money.name) }
-                    ) { Text("$", maxLines = 1, softWrap = false) }
-                }
-
-                // second row: Combat, centred under the top row
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
-                    Button(
                         onClick = {
                             // for now, Combat = CombatStartScreen: go back to it if it is already on the back stack, else open it
                             if (!navHostController.popBackStack(ViewType.combatStart.name, inclusive = false)) {

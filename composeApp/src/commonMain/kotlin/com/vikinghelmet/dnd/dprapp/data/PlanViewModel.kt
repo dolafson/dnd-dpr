@@ -9,6 +9,7 @@ import com.vikinghelmet.dnd.dpr.spells.Spell
 import com.vikinghelmet.dnd.dpr.util.Constants
 import com.vikinghelmet.dnd.dpr.util.Globals
 
+// spellLevel 0 = cantrip
 class PlanViewSpell(val spellLevel: Int, var selectedSpell: String, val options: List<Pair<String,Color>>){
     override fun toString(): String {
         return "($spellLevel: $selectedSpell)"
@@ -50,9 +51,16 @@ class PlanViewLevel(
         }
 
         val mapOfSpellLevelToSpellsChosen = mutableMapOf<Int, Iterator<Spell>>()
-        for (spellLevel in Constants.SPELL_LEVELS) {
+        for (spellLevel in 0..Constants.SPELL_LEVELS.last) {   // 0 = cantrips
             mapOfSpellLevelToSpellsChosen.put (spellLevel,
                 listOfSpellsFromPlanLevel.filter { spellLevel == it.properties.Level }.iterator())
+        }
+
+        // cantrips learned at this level, before the leveled spells
+        val cantripOptions = spellsForClass.filter { it.properties.Level == 0 }.map { Pair(it.name, Color.Black) }
+        repeat (c.getCantripsGainedAtCharacterLevel(level)) {
+            val iter = mapOfSpellLevelToSpellsChosen[0]!!
+            spellsToAdd.add(PlanViewSpell(0, if (iter.hasNext()) iter.next().name else "", cantripOptions))
         }
 
         val newSlots = c.getSpellSlotsGainedAtCharacterLevel(level)

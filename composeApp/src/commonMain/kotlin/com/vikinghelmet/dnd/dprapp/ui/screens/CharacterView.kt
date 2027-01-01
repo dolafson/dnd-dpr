@@ -94,7 +94,14 @@ fun CharacterView(viewModel: DprViewModel, combatant: Combatant?)
     // tapping a blue (in range) action shows its average damage in a popup
     var popupAction by remember { mutableStateOf<Action?>(null) }
     fun actionClick(name: String): Modifier =
-        inRange[name]?.let { action -> Modifier.clickable { popupAction = action } } ?: Modifier
+        inRange[name]?.let { action -> Modifier.clickable {
+            // no team B yet: make it a Goblin (the popup's target), so CombatStartScreen starts with it too
+            if (viewModel.getCombatant(false) == null) {
+                viewModel.setCombatant(Globals.getMonster("Goblin"), false)
+                saveSettings(viewModel)
+            }
+            popupAction = action
+        } } ?: Modifier
 
     popupAction?.let { action ->
         ActionDamagePopup(viewModel, character, action, proximity) { popupAction = null }
@@ -242,7 +249,7 @@ private fun damageText(damageList: List<Damage>): String =
 /**
  * Popup (inset 100dp top/bottom, 50dp left/right) with an action's damage for one use, from ScenarioCalculator, optionally combined with a bonus
  * action available at the current proximity (BA spells; for a Light weapon, an off-hand Light weapon attack).
- * Target: team B from CombatStartScreen (first member of a party), or a Goblin if none is selected.
+ * Target: team B from CombatStartScreen (first member of a party); team B is set to a Goblin on click if empty.
  * Tapping outside the popup closes it.
  */
 @Composable

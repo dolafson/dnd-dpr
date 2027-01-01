@@ -9,6 +9,7 @@ import dev.shivathapaa.logger.api.LoggerFactory
 import dev.shivathapaa.logger.core.LoggerConfig
 import dev.shivathapaa.logger.formatters.LogFormatters
 import dev.shivathapaa.logger.sink.DefaultLogSink
+import com.vikinghelmet.dnd.dpr.character.classes.ClassTemplate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.round
@@ -50,6 +51,15 @@ object Globals {
     fun addSpells(jsonArrayAsString: String) {
         spells.addAll (Json.decodeFromString (jsonArrayAsString))
     }
+
+    // class templates (shared/resources/classes.json), for creating new characters
+    val classTemplates = ArrayList<ClassTemplate>()
+
+    fun addClassTemplates(jsonArrayAsString: String) {
+        classTemplates.addAll (Json.decodeFromString (jsonArrayAsString))
+    }
+
+    fun getClassTemplate(className: String) = classTemplates.firstOrNull { it.name == className }
 
     fun addMonsters(jsonArrayAsString: String) {
         monsters.addAll (Json.decodeFromString (jsonArrayAsString))

@@ -7,5 +7,6 @@ enum class ViewType {
     money,
     plan,
     party,
+    newCharacter,
     combatResult
 }

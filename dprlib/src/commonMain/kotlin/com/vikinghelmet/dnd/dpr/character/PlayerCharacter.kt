@@ -415,6 +415,15 @@ open class PlayerCharacter(
         return result
     }
 
+    /** number of cantrips known at the given character level (0 for classes without cantrips) */
+    fun getCantripsKnownAtCharacterLevel(characterLevel: Int): Int =
+        characterData.classes.first().definition.spellRules?.levelCantripsKnownMaxes?.getOrNull(characterLevel) ?: 0
+
+    /** number of new cantrips learned on reaching the given character level */
+    fun getCantripsGainedAtCharacterLevel(characterLevel: Int): Int =
+        if (characterLevel <= 0) 0
+        else maxOf(0, getCantripsKnownAtCharacterLevel(characterLevel) - getCantripsKnownAtCharacterLevel(characterLevel - 1))
+
     fun getNumberOfSlotsAtSpellLevel(spellLevel: Int): Int {
         val slotList = getSpellSlotsIncludingExtraForPrepared(getLevel())
         return slotList[spellLevel-1] // 1-based to 0-based indexing

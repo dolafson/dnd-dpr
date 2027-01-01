@@ -293,6 +293,7 @@ suspend fun main(args : Array<String>) {
     Globals.addSubclassSpellsPrepared(getResource("subclass.spellprep.json") ?: "[]")
 
     Globals.addMonsters(getResource("monsters.json") ?: "[]")
+    Globals.addClassTemplates(getResource("classes.json") ?: "[]")
 
     logger.debug { "All spell and monster resources loaded from" }
 

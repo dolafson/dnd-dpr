@@ -1,5 +1,8 @@
 package com.vikinghelmet.dnd.dprapp.data
 
+import kotlin.random.Random
+import com.vikinghelmet.dnd.dpr.util.Globals
+import com.vikinghelmet.dnd.dpr.character.stats.AbilityType
 import com.vikinghelmet.dnd.dpr.character.PlayerCharacter
 import com.vikinghelmet.dnd.dpr.editable.EditableFields
 import com.vikinghelmet.dnd.dpr.editable.EditablePlayerCharacter
@@ -32,6 +35,24 @@ object Loader {
             json = CharacterAPI.getRequest(url)
         }
         return json
+    }
+
+    /**
+     * Create and save a new character from a class template (no D&D Beyond data): the baseline character is saved
+     * under a new negative id (D&D Beyond ids are positive), plus its editable fields, like a downloaded character.
+     */
+    fun createCharacter(name: String, className: String, level: Int, species: String,
+                        abilityScores: Map<AbilityType, Int>): EditablePlayerCharacter? {
+        val template = Globals.getClassTemplate(className) ?: return null
+        var id: Int
+        do { id = -Random.nextInt(1, Int.MAX_VALUE) } while (dprFiles.getCharacter(id.toString()) != null)
+
+        val baseline = template.newCharacter(id, name, level, species, abilityScores)
+        val result = EditablePlayerCharacter(baseline, EditableFields(baseline))
+        dprFiles.saveCharacter(Json.Default.encodeToString(baseline), id.toString())
+        dprFiles.saveEditableCharacter(result.editableFields)
+        logger.info { "created character $name ($className $level, $species), id=$id" }
+        return result
     }
 
     fun addEditableCharacter(origin: String, json: String): EditablePlayerCharacter?

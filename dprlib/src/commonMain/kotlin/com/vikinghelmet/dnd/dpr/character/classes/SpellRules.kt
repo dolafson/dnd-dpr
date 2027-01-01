@@ -8,5 +8,6 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 class SpellRules {
     val levelPreparedSpellMaxes: ArrayList<Int?> = ArrayList()
     val levelSpellKnownMaxes: ArrayList<Int> = ArrayList()
+    val levelCantripsKnownMaxes: ArrayList<Int> = ArrayList()   // cantrips known, by character level
     val levelSpellSlots: ArrayList<ArrayList<Int>> = ArrayList()
 }

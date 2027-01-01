@@ -28,6 +28,7 @@ object TestUtil {
         Globals.addSubclassSpellsPrepared(getResource("subclass.spellprep.json") ?: "[]")
 
         Globals.addMonsters(getResource("monsters.json") ?: "[]")
+        Globals.addClassTemplates(getResource("classes.json") ?: "[]")
         //Globals.addMonsters(getResource("monsters.srd.json") ?: "[]")
     }
 
