@@ -10,6 +10,8 @@ import dev.shivathapaa.logger.core.LoggerConfig
 import dev.shivathapaa.logger.formatters.LogFormatters
 import dev.shivathapaa.logger.sink.DefaultLogSink
 import com.vikinghelmet.dnd.dpr.character.classes.ClassTemplate
+import com.vikinghelmet.dnd.dpr.character.inventory.ArmorTemplate
+import com.vikinghelmet.dnd.dpr.character.inventory.WeaponTemplate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.round
@@ -60,6 +62,15 @@ object Globals {
     }
 
     fun getClassTemplate(className: String) = classTemplates.firstOrNull { it.name == className }
+
+    // weapons and armor (shared/resources/weapons.json, armor.json), for equipping new characters
+    val weaponTemplates = ArrayList<WeaponTemplate>()
+    val armorTemplates = ArrayList<ArmorTemplate>()
+
+    fun addWeaponTemplates(jsonArrayAsString: String) { weaponTemplates.addAll (Json.decodeFromString (jsonArrayAsString)) }
+    fun addArmorTemplates(jsonArrayAsString: String) { armorTemplates.addAll (Json.decodeFromString (jsonArrayAsString)) }
+    fun getWeaponTemplate(name: String) = weaponTemplates.firstOrNull { it.name == name }
+    fun getArmorTemplate(name: String) = armorTemplates.firstOrNull { it.name == name }
 
     fun addMonsters(jsonArrayAsString: String) {
         monsters.addAll (Json.decodeFromString (jsonArrayAsString))

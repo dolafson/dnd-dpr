@@ -26,11 +26,17 @@ fun PlanningScreen(viewModel: DprViewModel,
     var character: EditablePlayerCharacter = viewModel.getCurrentCharacter()!!
     var planViewModel = remember { PlanViewModel(character) }
 
-    // no OK button: the plan is saved when leaving this screen (back / double tap)
+    // every change goes into the character right away: on returning, CombatantScreen's CharacterView is composed
+    // before this screen is disposed, so it must already see the new plan (spells, feats, subclass)
+    fun commit() {
+        character.editableFields.plan = planViewModel.toPersistentFormat()
+    }
+
+    // no OK button: the plan is saved to file when leaving this screen (back / double tap)
     DisposableEffect(Unit) {
         onDispose {
             println("saving plan to local file")
-            character.editableFields.plan = planViewModel.toPersistentFormat()
+            commit()
             dprFiles.saveEditableCharacter(character.editableFields)
         }
     }
@@ -62,17 +68,18 @@ fun PlanningScreen(viewModel: DprViewModel,
                     Column (modifier = Modifier.padding(start = 20.dp)) {
                         BasicTextMenu(p.subclass ?: "", planViewModel.getSubclassOptions(), 200.dp, 200.dp) {
                             p.subclass = it
+                            commit()
                         }
                     }
                 }
             }
 
             if (p.addFeat) {
-                FeatMenu(p, character, false, { feat, asi1, asi2 -> run { p.feat = feat; p.asi1 = asi1; p.asi2 = asi2; }})
+                FeatMenu(p, character, false, { feat, asi1, asi2 -> run { p.feat = feat; p.asi1 = asi1; p.asi2 = asi2; commit() }})
             }
 
             if (p.addFS) {
-                FeatMenu(p, character, true) { feat, asi1, asi2 -> run { p.feat = feat; p.asi1 = asi1; p.asi2 = asi2; } }
+                FeatMenu(p, character, true) { feat, asi1, asi2 -> run { p.feat = feat; p.asi1 = asi1; p.asi2 = asi2; commit() } }
             }
 
             for (s in p.spellsToAdd) {
@@ -83,6 +90,7 @@ fun PlanningScreen(viewModel: DprViewModel,
                     Column (modifier = Modifier.padding(start = 20.dp)) {
                         BasicTextMenu(s.selectedSpell, s.options, 200.dp, 200.dp) {
                             s.selectedSpell = it
+                            commit()
                         }
                     }
                 }

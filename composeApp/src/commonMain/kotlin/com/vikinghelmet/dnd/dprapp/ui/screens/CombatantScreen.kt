@@ -231,9 +231,8 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
         // buttons: "+" (new character) always; the rest only for a player character (not a monster or party)
         // (deleting is also possible from the menu: "delete" + Enter)
         val isPlayer = combatant is EditablePlayerCharacter
-        // the column is as wide as the top row, so the second row can be centred under it
-        Column(modifier = Modifier.padding(start = 20.dp, top = 10.dp).width(IntrinsicSize.Max)) {
-            // top row: +, -, Plan, $
+        Column(modifier = Modifier.padding(start = 20.dp, top = 10.dp)) {
+            // top row: +, -, Plan
             Row {
                 Button(
                     onClick = { navHostController.navigate(ViewType.newCharacter.name) }
@@ -253,17 +252,12 @@ fun CombatantScreen(viewModel: DprViewModel, navHostController: NavHostControlle
                             navHostController.navigate(ViewType.plan.name)
                         }
                     ) { Text("Plan", maxLines = 1, softWrap = false) }
-
-                    Button(
-                        modifier = Modifier.padding(start = 20.dp),
-                        onClick = { navHostController.navigate(ViewType.money.name) }
-                    ) { Text("$", maxLines = 1, softWrap = false) }
                 }
             }
 
-            // second row: Party, Combat, centred under the top row
+            // second row: Party, Combat, slightly indented from the top row
             if (isPlayer) {
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
+                Row(modifier = Modifier.padding(start = 10.dp, top = 10.dp)) {
                     Button(
                         onClick = { navHostController.navigate(ViewType.party.name) }
                     ) { Text("Party", maxLines = 1, softWrap = false) }

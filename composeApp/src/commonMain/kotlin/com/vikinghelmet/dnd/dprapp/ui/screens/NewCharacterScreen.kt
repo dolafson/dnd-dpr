@@ -20,14 +20,19 @@ import com.vikinghelmet.dnd.dpr.util.Globals
 import com.vikinghelmet.dnd.dprapp.DprViewModel
 import com.vikinghelmet.dnd.dprapp.data.Loader
 import com.vikinghelmet.dnd.dprapp.ui.widgets.BasicTextMenu
+import com.vikinghelmet.dnd.dprapp.ui.widgets.WeaponMenu
 
 /** species offered for new characters (2024 Player's Handbook); only the name is stored for now */
 private val SPECIES = listOf("Aasimar", "Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling")
 
+private const val NO_ARMOR = "None"
+private const val SHIELD = "Shield"
+
 private val ABILITIES = AbilityType.entries.filter { it != AbilityType.ALL }
 
 /**
- * Create a character without D&D Beyond: name, species, class, level and the six ability scores, all blank to start.
+ * Create a character without D&D Beyond: name, species, class, level and the six ability scores, all blank to start;
+ * optional equipment (armor, shield, weapons; weapons.json / armor.json).
  * Built from the class template (shared/resources/classes.json); no subclass, equipment or spells yet.
  * Saved when leaving the screen (double tap, or back) once every field is filled in; otherwise nothing is saved.
  * After saving by double tap, CombatantScreen shows the new character (after the system back button, it is in the menu).
@@ -44,6 +49,11 @@ fun NewCharacterScreen(viewModel: DprViewModel, navHostController: NavHostContro
     val scores: Map<AbilityType, Int> = ABILITIES.mapNotNull { a ->
         scoreText[a]?.toIntOrNull()?.takeIf { it in 1..20 }?.let { a to it }
     }.toMap()
+
+    // equipment (optional): body armor, shield, any number of weapons
+    var armor by remember { mutableStateOf(NO_ARMOR) }
+    var shield by remember { mutableStateOf(false) }
+    val weapons = remember { mutableStateListOf<String>() }
 
     val existingNames = remember { dprFiles.getEditableCharacterNameList().toSet() }
     val nameTaken = name.trim() in existingNames
@@ -64,7 +74,8 @@ fun NewCharacterScreen(viewModel: DprViewModel, navHostController: NavHostContro
     fun saveIfComplete(showOnReturn: Boolean) {
         if (saved || !complete) return
         saved = true
-        val created = Loader.createCharacter(name.trim(), className, level!!, species, scores)
+        val armorList = listOfNotNull(armor.takeIf { it != NO_ARMOR }, SHIELD.takeIf { shield })
+        val created = Loader.createCharacter(name.trim(), className, level!!, species, scores, weapons.toList(), armorList)
         if (showOnReturn) viewModel.combatantToShow = created
     }
     val currentSave by rememberUpdatedState(::saveIfComplete)
@@ -143,6 +154,30 @@ fun NewCharacterScreen(viewModel: DprViewModel, navHostController: NavHostContro
                     }
                 }
             }
+        }
+
+        // equipment: armor, shield, weapons (all equipped); optional
+        HorizontalDivider(modifier = Modifier.padding(top = 20.dp), thickness = 2.dp)
+        Text("Equipment", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+
+        labeled("Armor") {
+            val options = listOf(NO_ARMOR) + Globals.armorTemplates.filter { !it.isShield() }.map { it.name }
+            BasicTextMenu(armor, options.map { Pair(it, Color.Black) }, 170.dp, 200.dp) { armor = it }
+        }
+        labeled("Shield") {
+            Checkbox(checked = shield, onCheckedChange = { shield = it })
+        }
+
+        // chosen weapons, each with "-" to remove it
+        for ((i, weapon) in weapons.withIndex()) {
+            Row(modifier = Modifier.padding(start = 70.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(weapon, modifier = Modifier.width(140.dp))
+                Button(onClick = { weapons.removeAt(i) }) { Text("-", maxLines = 1, softWrap = false) }
+            }
+        }
+        labeled("Weapon") {
+            // cascading menu (type, then weapon); picking a weapon adds it to the list above
+            WeaponMenu { weapons.add(it.name) }
         }
     }
 }

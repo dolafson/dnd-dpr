@@ -5,6 +5,7 @@ package com.vikinghelmet.dnd.dpr.character.classes
 import com.vikinghelmet.dnd.dpr.character.CharacterData
 import com.vikinghelmet.dnd.dpr.character.PlayerCharacter
 import com.vikinghelmet.dnd.dpr.character.actions.Actions
+import com.vikinghelmet.dnd.dpr.character.inventory.PCInventoryItem
 import com.vikinghelmet.dnd.dpr.character.modifiers.Modifiers
 import com.vikinghelmet.dnd.dpr.character.race.Race
 import com.vikinghelmet.dnd.dpr.character.spells.SpellGroup
@@ -38,9 +39,10 @@ data class ClassTemplate(
     /**
      * A new level-[level] character of this class: no subclass, species traits, feats, equipment or spells.
      * @param abilityScores score per ability (Strength..Charisma); missing ones default to 10
+     * @param equipment inventory (weapons, armor), e.g. from WeaponTemplate / ArmorTemplate.toInventoryItem
      */
     fun newCharacter(id: Int, name: String, level: Int, species: String,
-                     abilityScores: Map<AbilityType, Int>): PlayerCharacter {
+                     abilityScores: Map<AbilityType, Int>, equipment: List<PCInventoryItem> = emptyList()): PlayerCharacter {
         val stats = AbilityType.entries.filter { it != AbilityType.ALL }
             .map { Stat(id = it.ordinal, value = abilityScores[it] ?: 10) }
 
@@ -50,7 +52,7 @@ data class ClassTemplate(
             baseHitPoints = baseHitPoints(level),
             name = name,
             classes = listOf(CharacterClass(definition = toDefinition(), level = level)),
-            inventory = arrayListOf(),
+            inventory = ArrayList(equipment),
             modifiers = Modifiers(race = emptyList(), feat = emptyList(), classMod = emptyList()),
             actions = Actions(race = emptyList(), feat = emptyList(), classActions = emptyList()),
             stats = stats,

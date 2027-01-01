@@ -29,6 +29,8 @@ object TestUtil {
 
         Globals.addMonsters(getResource("monsters.json") ?: "[]")
         Globals.addClassTemplates(getResource("classes.json") ?: "[]")
+        Globals.addWeaponTemplates(getResource("weapons.json") ?: "[]")
+        Globals.addArmorTemplates(getResource("armor.json") ?: "[]")
         //Globals.addMonsters(getResource("monsters.srd.json") ?: "[]")
     }
 

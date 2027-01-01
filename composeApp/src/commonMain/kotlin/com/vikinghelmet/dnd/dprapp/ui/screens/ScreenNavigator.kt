@@ -48,6 +48,8 @@ fun ScreenNavigator(viewModel: DprViewModel = viewModel { DprViewModel() },
 
         Globals.addMonsters(Res.readBytes("files/monsters.json").decodeToString())
         Globals.addClassTemplates(Res.readBytes("files/classes.json").decodeToString())
+        Globals.addWeaponTemplates(Res.readBytes("files/weapons.json").decodeToString())
+        Globals.addArmorTemplates(Res.readBytes("files/armor.json").decodeToString())
 
         try { // it's ok if this file is missing ...
             Secrets.setProperties(Res.readBytes("files/secret.properties").decodeToString())

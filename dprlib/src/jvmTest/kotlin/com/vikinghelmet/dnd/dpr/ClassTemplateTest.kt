@@ -106,6 +106,30 @@ class ClassTemplateTest {
         assertEquals(listOf("Fire Bolt", "Light"), wizard.getSpellSelectionsBySpellLevel(1)[0]!!.map { it.name })
     }
 
+    /** a new wizard with planned spells shows them by level, as CharacterView does after returning from Plan */
+    @Test
+    fun plannedSpellsForNewWizard() {
+        val base = Globals.getClassTemplate("Wizard")!!.newCharacter(-1, "new", 3, "Elf", emptyMap())
+        val wizard = com.vikinghelmet.dnd.dpr.editable.EditablePlayerCharacter(base,
+            com.vikinghelmet.dnd.dpr.editable.EditableFields(base))
+        println("new wizard plan: " + (1..3).map { wizard.editableFields.plan["$it"]!!.spells })
+        wizard.editableFields.plan["1"]!!.spells = listOf("Fire Bolt", "Light", "Mage Hand", "Magic Missile", "Shield")
+        wizard.editableFields.plan["2"]!!.spells = listOf("Sleep")
+        wizard.editableFields.plan["3"]!!.spells = listOf("Misty Step", "")
+
+        val at3 = wizard.getSpellSelectionsBySpellLevel(3)
+        assertEquals(listOf("Fire Bolt", "Light", "Mage Hand"), at3[0]!!.map { it.name })
+        assertEquals(listOf("Magic Missile", "Shield", "Sleep"), at3[1]!!.map { it.name })
+        assertEquals(listOf("Misty Step"), at3[2]!!.map { it.name })
+        assertTrue(wizard.getPreparedSpells().any { it.name == "Misty Step" })
+
+        // at a lower selected level, later plans are left out
+        wizard.editableFields.level = 1
+        val at1 = wizard.getSpellSelectionsBySpellLevel(1)
+        assertEquals(listOf("Magic Missile", "Shield"), at1[1]!!.map { it.name })
+        assertEquals(null, at1[2])
+    }
+
     /** a D&D Beyond character's existing cantrips fill its planned cantrip slots */
     @Test
     fun cantripsFromSourceCharacter() {
@@ -117,6 +141,51 @@ class ClassTemplateTest {
         println("eldir (${source.getClassName()} L${source.getLevel()}): sheet=$sheetCantrips planned=$plannedCantrips")
         assertTrue(plannedCantrips.isNotEmpty())
         assertTrue(sheetCantrips.containsAll(plannedCantrips))
+    }
+
+    @Test
+    fun equipmentLoaded() {
+        assertEquals(41, Globals.weaponTemplates.size)
+        assertEquals(13, Globals.armorTemplates.size)
+        for (w in Globals.weaponTemplates) assertTrue(w.damage.matches(Regex("\\d+d\\d+")), w.name)
+    }
+
+    /** weapons and armor from the templates behave like the same items downloaded from D&D Beyond */
+    @Test
+    fun equipmentMatchesSourceCharacter() {
+        val source = TestUtil.getCharacter("party3/rhogar.json")   // Shortsword, Longbow, Studded Leather (+ magic items)
+        val items = listOf(Globals.getWeaponTemplate("Shortsword")!!.toInventoryItem(1),
+                           Globals.getWeaponTemplate("Longbow")!!.toInventoryItem(2),
+                           Globals.getArmorTemplate("Studded Leather Armor")!!.toInventoryItem(3))
+        val built = Globals.getClassTemplate("Fighter")!!.newCharacter(-1, "new", source.getLevel(), "Human",
+            AbilityType.entries.filter { it != AbilityType.ALL }.associateWith { source.getAbilityScore(it) }, items)
+
+        for (name in listOf("Shortsword", "Longbow")) {
+            val a = source.getWeaponList().first { it.name == name }
+            val b = built.getWeaponList().first { it.name == name }
+            assertEquals(a.attackType, b.attackType, name)
+            assertEquals(a.range, b.range, name)
+            assertEquals(a.longRange, b.longRange, name)
+            assertEquals(a.propertyNames.toSet(), b.propertyNames.toSet(), name)
+            assertEquals(a.bonusToHit, b.bonusToHit, name)
+            assertEquals(a._damageList.toString(), b._damageList.toString(), name)
+        }
+        assertEquals(source.getAC(), built.getAC())
+    }
+
+    @Test
+    fun armorClass() {
+        fun ac(dex: Int, vararg armor: String): Int {
+            val items = armor.mapIndexed { i, n -> Globals.getArmorTemplate(n)!!.toInventoryItem(i) }
+            return Globals.getClassTemplate("Fighter")!!.newCharacter(-1, "new", 1, "Human",
+                mapOf(AbilityType.Dexterity to dex), items).getAC()
+        }
+        assertEquals(12, ac(14))                                   // unarmored: 10 + 2
+        assertEquals(14, ac(14, "Studded Leather Armor"))          // 12 + 2
+        assertEquals(14, ac(18, "Hide Armor"))                     // 12 + dex (+4), max 2
+        assertEquals(12, ac(10, "Hide Armor"))                     // 12 + 0
+        assertEquals(18, ac(18, "Plate Armor"))                    // no dex
+        assertEquals(20, ac(10, "Plate Armor", "Shield"))
     }
 
     @Test

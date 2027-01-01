@@ -294,6 +294,8 @@ suspend fun main(args : Array<String>) {
 
     Globals.addMonsters(getResource("monsters.json") ?: "[]")
     Globals.addClassTemplates(getResource("classes.json") ?: "[]")
+    Globals.addWeaponTemplates(getResource("weapons.json") ?: "[]")
+    Globals.addArmorTemplates(getResource("armor.json") ?: "[]")
 
     logger.debug { "All spell and monster resources loaded from" }
 

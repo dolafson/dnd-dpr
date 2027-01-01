@@ -165,7 +165,7 @@ open class PlayerCharacter(
                 if (isClassFeatureEnabled(ClassFeature.UnarmoredDefense)) armorClassSum += conBonus
             }
             ArmorType.LightArmor -> armorClassSum += dexBonus
-            ArmorType.MediumArmor -> armorClassSum += kotlin.math.max(dexBonus, 2)
+            ArmorType.MediumArmor -> armorClassSum += kotlin.math.min(dexBonus, 2)   // DEX bonus, max +2
             ArmorType.HeavyArmor -> {} // no dex bonus
             else -> {}
         }

@@ -42,12 +42,17 @@ object Loader {
      * under a new negative id (D&D Beyond ids are positive), plus its editable fields, like a downloaded character.
      */
     fun createCharacter(name: String, className: String, level: Int, species: String,
-                        abilityScores: Map<AbilityType, Int>): EditablePlayerCharacter? {
+                        abilityScores: Map<AbilityType, Int>,
+                        weapons: List<String> = emptyList(), armor: List<String> = emptyList()): EditablePlayerCharacter? {
         val template = Globals.getClassTemplate(className) ?: return null
         var id: Int
         do { id = -Random.nextInt(1, Int.MAX_VALUE) } while (dprFiles.getCharacter(id.toString()) != null)
 
-        val baseline = template.newCharacter(id, name, level, species, abilityScores)
+        // equipment (all equipped), from weapons.json / armor.json; item ids just need to be unique in the character
+        val equipment = weapons.mapNotNull { Globals.getWeaponTemplate(it) }.mapIndexed { i, w -> w.toInventoryItem(i + 1) } +
+                        armor.mapNotNull { Globals.getArmorTemplate(it) }.mapIndexed { i, a -> a.toInventoryItem(weapons.size + i + 1) }
+
+        val baseline = template.newCharacter(id, name, level, species, abilityScores, equipment)
         val result = EditablePlayerCharacter(baseline, EditableFields(baseline))
         dprFiles.saveCharacter(Json.Default.encodeToString(baseline), id.toString())
         dprFiles.saveEditableCharacter(result.editableFields)

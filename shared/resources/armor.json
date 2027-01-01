@@ -1,0 +1,15 @@
+[
+ {"name": "Padded Armor", "category": "Light", "armorTypeId": 1, "armorClass": 11, "stealthDisadvantage": true},
+ {"name": "Leather Armor", "category": "Light", "armorTypeId": 1, "armorClass": 11},
+ {"name": "Studded Leather Armor", "category": "Light", "armorTypeId": 1, "armorClass": 12},
+ {"name": "Hide Armor", "category": "Medium", "armorTypeId": 2, "armorClass": 12},
+ {"name": "Chain Shirt", "category": "Medium", "armorTypeId": 2, "armorClass": 13},
+ {"name": "Scale Mail", "category": "Medium", "armorTypeId": 2, "armorClass": 14, "stealthDisadvantage": true},
+ {"name": "Breastplate", "category": "Medium", "armorTypeId": 2, "armorClass": 14},
+ {"name": "Half Plate Armor", "category": "Medium", "armorTypeId": 2, "armorClass": 15, "stealthDisadvantage": true},
+ {"name": "Ring Mail", "category": "Heavy", "armorTypeId": 3, "armorClass": 14, "stealthDisadvantage": true},
+ {"name": "Chain Mail", "category": "Heavy", "armorTypeId": 3, "armorClass": 16, "strength": 13, "stealthDisadvantage": true},
+ {"name": "Splint Armor", "category": "Heavy", "armorTypeId": 3, "armorClass": 17, "strength": 15, "stealthDisadvantage": true},
+ {"name": "Plate Armor", "category": "Heavy", "armorTypeId": 3, "armorClass": 18, "strength": 15, "stealthDisadvantage": true},
+ {"name": "Shield", "category": "Shield", "armorTypeId": 4, "armorClass": 2}
+]

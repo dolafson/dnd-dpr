@@ -22,7 +22,7 @@ import com.vikinghelmet.dnd.dprapp.ui.widgets.CombatantMenu
 /**
  * Create or edit a party:
  * - party name menu: pick an existing party, or type a new name and press Enter/Done to create it
- * - member menu: pick a player character, then Add / Del adds it to / removes it from the party
+ * - member menu: pick a player character, then + / - adds it to / removes it from the party; $ opens MoneyScreen
  * - table of the party's members
  * Every change is saved with DprFiles.saveParty. Double tap goes back.
  * Tapping a member's row goes back to CombatantScreen with that character selected.
@@ -43,7 +43,7 @@ fun PartyScreen(viewModel: DprViewModel, navHostController: NavHostController)
     val characters = remember { dprFiles.getEditableCharacterList() }
 
     // both fields work from their text, whether it was typed or picked from the menu (no Enter needed):
-    // - party: the saved party with the typed name, if any (a new name is saved on the first Add)
+    // - party: the saved party with the typed name, if any (a new name is saved on the first +)
     // - member: the player character with the typed name, if any
     val typedPartyName = partyNameState.text.toString().trim()
     val typedMemberName = memberState.text.toString().trim()
@@ -122,13 +122,18 @@ fun PartyScreen(viewModel: DprViewModel, navHostController: NavHostController)
                     target.add(m!!)
                     save(target)
                 }
-            ) { Text("Add", maxLines = 1, softWrap = false) }
+            ) { Text("+", maxLines = 1, softWrap = false) }
 
             Button(
                 modifier = Modifier.padding(start = 20.dp).widthIn(min = 80.dp),
                 enabled = p != null && m != null && p.contains(m.getName()),
                 onClick = { p!!.remove(m!!.getName()); save(p) }
-            ) { Text("Del", maxLines = 1, softWrap = false) }
+            ) { Text("-", maxLines = 1, softWrap = false) }
+
+            Button(
+                modifier = Modifier.padding(start = 20.dp),
+                onClick = { navHostController.navigate(ViewType.money.name) }
+            ) { Text("$", maxLines = 1, softWrap = false) }
 
             // Combat: make this party team A, then go to CombatStartScreen
             Button(
